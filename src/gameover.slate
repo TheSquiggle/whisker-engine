@@ -1,0 +1,79 @@
+section "GAME OVER" "Everything goes black and the player's character plays firstDeath, deathLoop and deathConfirm."
+local my.start = 0
+local my.phase = ""
+
+when bc "game: over":
+    bc "onGameOver"
+    stopsounds
+    bc "song: stop audio"
+    if game.mode == "endless" or game.mode == "survival" or game.mode == "marathon":
+        ## These modes are about how far you get, so they go straight to the results.
+        sfx.name = "death"
+        bc "sfx: play"
+        flash.color = "red"
+        flash.amount = 80
+        bcw "run: over"
+    else:
+        show_death()
+
+proc show_death "start the death scene"() warp:
+    run.deaths += 1
+    game.state = "game over"
+    bc "music: stop"
+    ## A character without a death animation uses the one of bf.
+    if not has(gameover.characters, role.id[1]):
+        role.id[1] = "bf"
+        role.taken[1] = ""
+        bc "song: make characters"
+    sfx.name = "death"
+    bc "sfx: play"
+    bc "layers: arrange"
+    my.start = engine.clock
+    my.phase = "first"
+    anim("firstDeath")
+
+when bc "frame: draw":
+    if game.state == "game over":
+        death_screen()
+
+proc death_screen "one frame of the death screen"() warp:
+    ## The camera floats to the character.
+    cam.target_x = role.x[1] + role.focus_x[1] + 25
+    cam.target_y = role.y[1] + role.focus_y[1] - 30
+    cam.sway_x = 0
+    cam.sway_y = 0
+    cam.shake_x = 0
+    cam.shake_y = 0
+    cam.x += (cam.target_x - cam.x) * (1 - exp(-2 * engine.dt))
+    cam.y += (cam.target_y - cam.y) * (1 - exp(-2 * engine.dt))
+    cam.zoom += (1 - cam.zoom) * (1 - exp(-2 * engine.dt))
+    if my.phase == "first" and engine.clock - my.start > 2.4:
+        my.phase = "loop"
+        anim("deathLoop")
+        bc "gameover: music"
+    if my.phase == "loop":
+        write("Enter: try again    X: leave", 0, 10 - screen.top, 42, "center", "white")
+    if my.phase == "first" or my.phase == "loop":
+        if ui.accept == 1:
+            my.phase = "confirm"
+            my.start = engine.clock
+            anim("deathConfirm")
+            bc "music: stop"
+            sfx.name = "retry"
+            bc "sfx: play"
+        if ui.back == 1:
+            my.phase = "leaving"
+            game.next = "freeplay"
+            if game.mode == "story":
+                game.next = "story menu"
+            if game.mode == "chart":
+                game.next = edit.back_to
+            bc "state: change"
+    if my.phase == "confirm" and engine.clock - my.start > 1.8:
+        my.phase = "leaving"
+        game.next = "play"
+        bc "state: change"
+
+proc anim "the player plays %s"(name) warp:
+    role.anim[1] = $name
+    role.tick[1] = role.tick[1] + 1

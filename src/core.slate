@@ -1,0 +1,361 @@
+section "1. START-UP" "Runs when the green flag is clicked. It asks every mod sprite (songs, characters, stages, weeks, note types) to introduce itself, then opens the title screen."
+
+## THE ENGINE STARTS HERE.
+## "mods: setup" is the important broadcast: every song, character, stage and week sprite answers it by adding itself to a registry list. That is why you can add or delete those sprites freely.
+when flag:
+    engine.ready = 0
+    game.state = "boot"
+    back.look = "none"
+    game.locked = 0
+    clear_registries()
+    bcw "options: setup"
+    bcw "mods: setup"
+    bc "options: apply"
+    sort_weeks()
+    engine.last_timer = timer()
+    engine.clock = 0
+    ui.clock = 0
+    screen.leaving = 0
+    ## TurboWarp answers this question with yes. Plain Scratch only knows whole positions, TurboWarp also draws in between.
+    engine.turbowarp = 0
+    if turbowarp():
+        engine.turbowarp = 1
+    measure_screen()
+    engine.ready = 1
+    bc "engine: start loop"
+    game.next = "title"
+    bc "state: change"
+
+## The Week Editor sends this, because it can change the order.
+when bc "weeks: sort":
+    sort_weeks()
+
+proc clear_registries "empty every registry list"() warp:
+    songs.id.clear()
+    songs.name.clear()
+    songs.artist.clear()
+    songs.bpm.clear()
+    songs.length.clear()
+    songs.difficulties.clear()
+    songs.speeds.clear()
+    songs.player.clear()
+    songs.opponent.clear()
+    songs.girlfriend.clear()
+    songs.stage.clear()
+    songs.color.clear()
+    songs.extra.clear()
+    characters.id.clear()
+    characters.color.clear()
+    stages.id.clear()
+    editors.ready.clear()
+    weeks.id.clear()
+    weeks.name.clear()
+    weeks.songs.clear()
+    weeks.props.clear()
+    weeks.order.clear()
+    weeks.in_story.clear()
+    types.id.clear()
+    types.health_hit.clear()
+    types.health_miss.clear()
+    types.avoid.clear()
+    types.suffix.clear()
+    types.look.clear()
+    types.hue.clear()
+    types.bright.clear()
+    hook.name.clear()
+    hook.a.clear()
+    hook.b.clear()
+    hook.c.clear()
+    hook.d.clear()
+    hook.e.clear()
+    command.queue.clear()
+    input.queue.clear()
+
+local my.i = 0
+local my.j = 0
+local my.sent = ""
+local my.old = ""
+local my.next = ""
+
+## Puts the weeks in the order each week sprite asked for (a simple bubble sort).
+proc sort_weeks "sort the weeks by their order number"() warp:
+    repeat len(weeks.id):
+        my.i = 1
+        repeat len(weeks.id) - 1:
+            if weeks.order[my.i] > weeks.order[my.i + 1]:
+                swap_weeks(my.i, my.i + 1)
+            my.i += 1
+
+proc swap_weeks "swap week %s with week %s"(a, b) warp:
+    my.old = weeks.id[$a]
+    weeks.id[$a] = weeks.id[$b]
+    weeks.id[$b] = my.old
+    my.old = weeks.name[$a]
+    weeks.name[$a] = weeks.name[$b]
+    weeks.name[$b] = my.old
+    my.old = weeks.songs[$a]
+    weeks.songs[$a] = weeks.songs[$b]
+    weeks.songs[$b] = my.old
+    my.old = weeks.props[$a]
+    weeks.props[$a] = weeks.props[$b]
+    weeks.props[$b] = my.old
+    my.old = weeks.order[$a]
+    weeks.order[$a] = weeks.order[$b]
+    weeks.order[$b] = my.old
+    my.old = weeks.in_story[$a]
+    weeks.in_story[$a] = weeks.in_story[$b]
+    weeks.in_story[$b] = my.old
+
+section "2. MAIN LOOP" "One loop runs the whole engine. Every frame it sends the 'frame:' broadcasts in this exact order, so each part always works with fresh values."
+
+## THE MAIN LOOP: one lap = one frame.
+## Everything is measured in seconds or milliseconds, never in frames, so the game plays the same at 30 FPS and 60 FPS.
+when bc "engine: start loop":
+    show
+    forever:
+        ## Changing an effect of a visible sprite tells Scratch that this frame is finished. So the loop runs exactly once per frame.
+        effect ghost 0
+        run_frame()
+
+proc run_frame "run one frame"() warp:
+    tick_clock()
+    move_menu_camera()
+    clear_drawings()
+    bc "frame: input"
+    if game.state == "play":
+        bc "frame: song"
+        bc "frame: events"
+        bc "frame: notes"
+    ## Modding hooks go out here. onUpdate runs once per frame, after the game logic and before anything is drawn.
+    bc "frame: hooks"
+    bc "onUpdate"
+    bc "frame: camera"
+    ## Every sprite writes down what it wants to show...
+    bc "frame: draw"
+    ## ...and then the pictures, icons and letters are drawn.
+    bc "frame: paint"
+    bc "frame: icons"
+    bc "frame: text"
+
+proc tick_clock "measure how long the last frame took"() warp:
+    engine.dt = timer() - engine.last_timer
+    engine.last_timer = timer()
+    if engine.dt < 0 or engine.dt > 0.5:
+        engine.dt = 0
+    ui.clock += engine.dt
+    ## engine.clock stops while the game is paused. Animations use it, so they freeze too.
+    if game.state != "pause":
+        engine.clock += engine.dt
+    ## SMOOTH MOVEMENT AT ANY FPS: move a value a part of the way to its goal, every frame:
+    ##   my.x += (goal - my.x) * ease.mid
+    ## The three speeds are worked out from the length of the frame, so the movement looks the same at 30 and 60 FPS.
+    ease.slow = 1 - exp(-4 * engine.dt)
+    ease.mid = 1 - exp(-9 * engine.dt)
+    ease.fast = 1 - exp(-17 * engine.dt)
+
+## The menus have a camera too: it zooms in from far away when a screen opens, bumps with the beat, and dives forward when the screen closes.
+proc move_menu_camera "move the menu camera"() warp:
+    screen.age += engine.dt
+    if screen.leaving == 1:
+        ui.leave += engine.dt / 0.42
+        if ui.leave > 1:
+            ui.leave = 1
+    ui.zoom = 1 + 0.3 * exp(-8 * screen.age) + 0.22 * ui.leave * ui.leave * ui.leave
+    if opt.cam_zoom == 1:
+        ui.zoom += menu.pulse * 0.012
+    if game.state == "play" or game.state == "pause" or game.state == "game over" or contains(game.state, "chart editor") or game.state == "character editor" or game.state == "stage editor":
+        ui.zoom = 1
+
+proc clear_drawings "forget the drawings of the last frame"() warp:
+    draw.fade = 0
+    text.string.clear()
+    text.x.clear()
+    text.y.clear()
+    text.size.clear()
+    text.align.clear()
+    text.style.clear()
+    text.fade.clear()
+    paint.name.clear()
+    paint.x.clear()
+    paint.y.clear()
+    paint.size.clear()
+    paint.angle.clear()
+    paint.hue.clear()
+    paint.fade.clear()
+    icons.id.clear()
+    icons.frame.clear()
+    icons.x.clear()
+    icons.y.clear()
+    icons.size.clear()
+    icons.fade.clear()
+
+## WIDESCREEN. The engine always thinks in a screen that is 480 wide. It is 360 high (4:3) or 270 high (16:9).
+## screen.k says how much bigger the real stage is. screen.top is the upper edge: 180 or 135.
+## TurboWarp can have a wide stage (this project asks for 640 x 360). Plain Scratch gets black bars instead, if the option says so.
+proc measure_screen "find out how big the stage is"() warp:
+    ## Scratch does not let a sprite leave the stage, so walking far away shows where the edge is.
+    goto 9999, 9999
+    screen.real_w = round(2 * xpos())
+    screen.real_h = round(2 * ypos())
+    goto 0, 0
+    if screen.real_w > 4000 or screen.real_w < 100:
+        screen.real_w = 480
+        screen.real_h = 360
+    screen.wide = 0
+    screen.bars = 0
+    if screen.real_w / screen.real_h > 1.5:
+        screen.wide = 1
+    elif opt.widescreen == 1:
+        screen.wide = 1
+        screen.bars = 1
+    screen.top = 180
+    if screen.wide == 1:
+        screen.top = 135
+    screen.k = screen.real_w / 480
+    if screen.top * 2 * screen.k > screen.real_h + 2:
+        screen.k = screen.real_h / screen.top / 2
+
+section "3. CHANGING SCREENS" "Every screen (title, freeplay, play...) is a 'state'. To open one: set game.next to its name, then broadcast 'state: change'."
+
+## HOW TO OPEN A SCREEN: set game.next, then broadcast "state: change".
+## The old screen gets "state: leave", the new one gets "state: enter". To make your own screen, answer "state: enter" when game.state is your own name.
+when bc "state: change":
+    if game.locked == 0:
+        game.locked = 1
+        bc "state: change now"
+
+## This part is separate on purpose: if "state: change" is sent twice, the change that is already running is not disturbed.
+when bc "state: change now":
+    my.next = game.next
+    screen.leaving = 1
+    ui.leave = 0
+    wipe.hue = back.shown
+    bcw "fade: out"
+    bcw "state: leave"
+    empty_stage()
+    game.state = my.next
+    measure_screen()
+    back.look = "none"
+    back.band = 0
+    back.prop = ""
+    back.move = 0
+    back.swing = 0
+    ui.x = 0
+    ui.y = 0
+    cam.x = 0
+    cam.y = 0
+    hud.y = 0
+    draw.fade = 0
+    ## The new screen gets ready behind the paint. The play screen also draws every picture of the characters once, so nothing stutters later.
+    bcw "state: enter"
+    if not game.state == "play":
+        bc "layers: arrange"
+    screen.leaving = 0
+    screen.age = 0
+    ui.leave = 0
+    back.shown = back.hue
+    bc "fade: in"
+    game.locked = 0
+
+proc empty_stage "nobody is on stage any more"() warp:
+    my.i = 1
+    repeat 3:
+        role.id[my.i] = ""
+        role.taken[my.i] = ""
+        role.ghost[my.i] = 0
+        role.holding[my.i] = 0
+        role.anim[my.i] = ""
+        my.i += 1
+
+section "4. MODDING HOOKS" "Hooks are broadcasts your scripts can answer: onBeatHit, onNoteHit and so on. They wait in a queue so none gets lost when two happen in the same frame."
+
+## Sends the waiting hooks. Two hooks with the SAME name never go out in the same frame, because Scratch would restart the first script before it ran.
+when bc "frame: hooks":
+    send_hooks()
+
+proc send_hooks "send the waiting hooks"() warp:
+    my.sent = " "
+    until len(hook.name) == 0 or contains(my.sent, join(" ", hook.name[1], " ")):
+        my.sent = join(my.sent, hook.name[1], " ")
+        if hook.name[1] == "onNoteHit":
+            hit.lane = hook.a[1]
+            hit.type = hook.b[1]
+            hit.rating = hook.c[1]
+            hit.ms = hook.d[1]
+            hit.side = hook.e[1]
+        if hook.name[1] == "onNoteMiss":
+            miss.lane = hook.a[1]
+            miss.type = hook.b[1]
+        ## "onEvent:name" is an event from a song's event list that the engine does not know. Your script can react to it.
+        if contains(hook.name[1], "onEvent:"):
+            event.name = hook.name[1]
+            my.j = 9
+            event.name = ""
+            repeat strlen(hook.name[1]) - 8:
+                event.name = join(event.name, letter(my.j, hook.name[1]))
+                my.j += 1
+            event.value1 = hook.a[1]
+            event.value2 = hook.b[1]
+            event.value3 = hook.c[1]
+            event.value4 = hook.d[1]
+            event.value5 = hook.e[1]
+            my.sent = join(my.sent, "onEvent ")
+            bc "onEvent"
+        else:
+            bc hook.name[1]
+        hook.name.del(1)
+        hook.a.del(1)
+        hook.b.del(1)
+        hook.c.del(1)
+        hook.d.del(1)
+        hook.e.del(1)
+
+section "5. LAYERS" "Decides what is drawn in front of what."
+
+## LAYERS, from back to front. Each sprite answers its own layer with "go to front layer".
+## To put your sprite between two layers, answer the layer just behind the spot you want.
+when bc "layers: arrange":
+    layer.raised.clear()
+    bc "layer 00 backdrop"
+    bc "layer 01 stage back"
+    bc "layer 02 girlfriend"
+    bc "layer 03 stage middle"
+    bc "layer 04 opponent"
+    bc "layer 05 player"
+    bc "layer 06 stage front"
+    bc "layer 07 lane darkness"
+    bc "layer 08 health bar"
+    bc "layer 09 long notes"
+    bc "layer 10 strums"
+    bc "layer 11 notes"
+    bc "layer 12 splashes"
+    bc "layer 12 popups"
+    bc "layer 13 menu pictures"
+    bc "layer 14 icons"
+    bc "layer 14 text"
+    bc "layer 15 overlay"
+    bc "layer 16 song card"
+    bc "layer 17 song card letters"
+
+## The Notes sprite asks for this when it had to make more clones in the middle of a song.
+when bc "layers: notes and up":
+    layer.raised.clear()
+    bc "layer 09 long notes"
+    bc "layer 10 strums"
+    bc "layer 11 notes"
+    bc "layer 12 splashes"
+    bc "layer 12 popups"
+    bc "layer 13 menu pictures"
+    bc "layer 14 icons"
+    bc "layer 14 text"
+    bc "layer 15 overlay"
+    bc "layer 16 song card"
+    bc "layer 17 song card letters"
+
+## A sprite can ask for this when it made new icon clones.
+when bc "layers: top only":
+    layer.raised.clear()
+    bc "layer 14 text"
+    bc "layer 15 overlay"
+    bc "layer 16 song card"
+    bc "layer 17 song card letters"

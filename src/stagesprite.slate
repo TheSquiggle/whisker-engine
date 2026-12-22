@@ -1,0 +1,4 @@
+section "THE STAGE" "The Stage itself is only a black wall. All pictures are sprites, so they can move, zoom and change their color."
+
+when flag:
+    backdrop "black"

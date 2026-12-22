@@ -1,0 +1,105 @@
+section "HUD" "Score line, time bar, judgement counter and everything else that is written on the screen while playing."
+local my.line = ""
+local my.y = 0
+local my.piece = 0
+local my.fc = ""
+local my.left = 0
+local my.party_combo = 0
+
+when bc "song: prepare":
+    my.party_combo = 0
+
+when bc "frame: draw":
+    play.bar_y = 27 - screen.top
+    if opt.downscroll == 1:
+        play.bar_y = screen.top - 27
+    if game.state == "play":
+        write_hud()
+        celebrate_combo()
+
+## CHANGE THE SCORE LINE HERE. Join in any variable you like.
+proc write_hud "write the HUD"() warp:
+    ## hud.bump is 1 right after a hit. It makes the score line jump a little.
+    hud.bump -= hud.bump * ease.mid
+    my.y = play.bar_y - 15
+    if opt.score_text == 1:
+        find_fc()
+        write(join("Score: ", floor(play.score), join(" | Misses: ", play.misses, join(" | Accuracy: ", play.accuracy, join("%", my.fc)))), 0, my.y, 38 + 3 * hud.bump, "center", "white")
+    elif opt.score_text == 0:
+        write(join("Score:", floor(play.score)), 111, my.y, 38, "right", "white")
+    if play.botplay == 1:
+        ## Fades in and out, so it does not look like a part of the song.
+        draw.fade = 50 + 50 * sin(engine.clock * 180)
+        write("BOTPLAY", 0, screen.top - 34, 60, "center", "white")
+        draw.fade = 0
+    if play.practice == 1:
+        write("PRACTICE", -234, play.bar_y, 42, "left", "white")
+    elif game.mode == "endless":
+        write(join("LAP ", run.lap), -234, play.bar_y, 52, "left", "white")
+    elif game.mode == "marathon":
+        write(join("SONG ", run.songs + 1), -234, play.bar_y, 52, "left", "white")
+    elif game.mode == "survival":
+        write(join(floor(run.time * 10) / 10, " s"), -234, play.bar_y, 60, "left", "white")
+    if opt.show_ms == 1 and engine.clock - play.last_hit_at < 0.5:
+        write(join(round(play.last_ms), " ms"), -12, 58, 42, "center", "cyan")
+    if opt.time_bar > 0 and song.time > 0:
+        show_time()
+    if opt.judge_counter == 1:
+        write(join("Sick: ", play.sick), -234, 33, 40, "left", "white")
+        write(join("Good: ", play.good), -234, 22, 40, "left", "white")
+        write(join("Bad: ", play.bad), -234, 11, 40, "left", "white")
+        write(join("Awful: ", play.awful), -234, 0, 40, "left", "white")
+        write(join("Combo: ", play.combo), -234, -11, 40, "left", "white")
+        write(join("NPS: ", play.nps), -234, -22, 40, "left", "white")
+
+## Full combo ratings, like in Psych and Kade Engine.
+proc find_fc "find the full combo rating"() warp:
+    my.fc = ""
+    if play.judged > 0:
+        if play.misses == 0:
+            my.fc = " [FC]"
+            if play.bad + play.awful == 0:
+                my.fc = " [GFC]"
+                if play.good == 0:
+                    my.fc = " [SFC]"
+        elif play.misses < 10:
+            my.fc = " [SDCB]"
+
+## opt.time_bar: 0 = off, 1 = bar, 2 = time left, 3 = song name
+proc show_time "show the time"() warp:
+    my.y = screen.top - 11
+    if opt.downscroll == 1:
+        my.y = 11 - screen.top
+    my.left = floor((song.length - song.time) / 1000)
+    if my.left < 0:
+        my.left = 0
+    my.line = song.name
+    if opt.time_bar < 3:
+        my.line = join(floor(my.left / 60), ":", my.left % 60)
+        if my.left % 60 < 10:
+            my.line = join(floor(my.left / 60), ":0", my.left % 60)
+    if opt.time_bar == 1:
+        paint("time bar", 0, my.y, 100, 0, 0)
+        fill_bar(150 * song.time / song.length)
+        write(my.line, 0, my.y, 46, "center", "white")
+    else:
+        write(my.line, 0, my.y, 52, "center", "white")
+
+## Scratch can not stretch a costume, so the white part is made of two overlapping pieces that are 1, 2, 4, 8... wide.
+proc fill_bar "fill %s of the time bar"(wide) warp:
+    my.piece = 1
+    repeat 7:
+        if my.piece * 2 <= $wide:
+            my.piece = my.piece * 2
+    if $wide >= 1:
+        paint(join("time ", my.piece), -75, my.y, 100, 0, 0)
+        paint(join("time ", my.piece), -75 + $wide - my.piece, my.y, 100, 0, 0)
+
+## Every 50 hits in a row the girlfriend cheers.
+proc celebrate_combo "celebrate every 50 combo"() warp:
+    if play.combo > 0 and play.combo % 50 == 0 and not play.combo == my.party_combo:
+        my.party_combo = play.combo
+        role.anim[3] = "cheer"
+        role.tick[3] = role.tick[3] + 1
+    if play.combo == 0:
+        my.party_combo = 0

@@ -1,0 +1,438 @@
+# Every global variable and list of the engine, grouped by the part that owns it.
+# ---- engine
+global engine.name = "Whisker Engine"
+global engine.turbowarp = 0
+## A game made with the Executable Maker sets this to 1. It keeps what the editors change by itself.
+global engine.exe = 0
+global engine.dt = 0
+global engine.clock = 0
+global engine.last_timer = 0
+global engine.ready = 0
+global game.state = "boot"
+global game.next = ""
+global game.mode = "freeplay"
+global game.locked = 0
+# ---- the screen: it is always 480 wide. screen.top is 180 in 4:3 and 135 in 16:9. screen.k is how much bigger the real stage is.
+global screen.wide = 0
+global screen.top = 180
+global screen.k = 1
+global screen.bars = 0
+global screen.real_w = 480
+global screen.real_h = 360
+global screen.age = 0
+global screen.leaving = 0
+# ---- smooth movement
+global ease.slow = 0.1
+global ease.mid = 0.2
+global ease.fast = 0.4
+global ui.clock = 0
+global ui.zoom = 1
+global ui.x = 0
+global ui.y = 0
+global ui.scale = 1
+## ui.leave runs from 0 to 1 while a menu closes. ui.slide says how far outside the thing is that was asked for last with the block "slide".
+global ui.leave = 0
+global ui.slide = 0
+global ui.slide_band = 0
+global art.size = 0.7143
+# ---- registries (filled by the mod sprites when the project starts)
+glist songs.id
+glist songs.name
+glist songs.artist
+glist songs.bpm
+glist songs.length
+glist songs.difficulties
+glist songs.speeds
+glist songs.player
+glist songs.opponent
+glist songs.girlfriend
+glist songs.stage
+glist songs.color
+glist songs.extra
+glist characters.id
+glist characters.color
+glist stages.id
+glist weeks.id
+glist weeks.name
+glist weeks.songs
+glist weeks.props
+glist weeks.order
+glist weeks.in_story
+glist types.id
+glist types.health_hit
+glist types.health_miss
+glist types.avoid
+glist types.suffix
+glist types.look
+glist types.hue
+glist types.bright
+# ---- the song that is loaded
+global song.id = ""
+global song.index = 0
+global song.name = ""
+global song.difficulty = "normal"
+global song.level = 2
+global song.bpm = 100
+global song.length = 0
+global song.speed = 1
+global song.base_speed = 1
+global song.rate = 1
+global song.time = -9999
+global song.raw = -9999
+global song.zero = 0
+global song.beat = 0
+## where the song card is
+global songcard.x = -500
+global song.step = 0
+global song.beat_ms = 600
+global song.bpm_time = 0
+global song.bpm_beat = 0
+global song.running = 0
+global song.started = 0
+global song.muted = 0
+global song.pitch = 0
+global song.sound_changed = 0
+global beat.current = 0
+global step.current = 0
+global countdown.step = 0
+glist load.chart
+glist load.events
+glist notes.time
+glist notes.lane
+glist notes.length
+glist notes.type
+glist notes.state
+glist events.time
+glist events.name
+glist events.v1
+glist events.v2
+glist events.v3
+glist events.v4
+glist events.v5
+glist events.built_in = ["FocusCamera","ZoomCamera","PlayAnimation","ScrollSpeed","CameraBop","Bop","Shake","Flash","ChangeCharacter","Move","FadeCharacter","SetBPM","SetHealth","Mod","ModReset"]
+# ---- play state
+global play.score = 0
+global play.combo = 0
+global play.best_combo = 0
+global play.misses = 0
+global play.health = 1
+global play.health_shown = 1
+global play.accuracy = 100
+global play.points = 0
+global play.judged = 0
+global play.total_notes = 0
+global play.sick = 0
+global play.good = 0
+global play.bad = 0
+global play.awful = 0
+global play.botplay = 0
+global play.practice = 0
+global play.used_help = 0
+global play.last_ms = 0
+global play.last_hit_at = -9
+global play.nps = 0
+global play.side = 1
+global play.multiplier = 1
+global play.bar_y = -147
+global vocals.player = 1
+global vocals.opponent = 1
+# ---- characters on stage: item 1 = player, 2 = opponent, 3 = girlfriend
+glist role.id = ["", "", ""]
+glist role.taken = ["", "", ""]
+glist role.x = [0, 0, 0]
+glist role.y = [0, 0, 0]
+glist role.scale = [1, 1, 1]
+glist role.cam_x = [0, 0, 0]
+glist role.cam_y = [0, 0, 0]
+glist role.anim = ["", "", ""]
+glist role.tick = [0, 0, 0]
+glist role.holding = [0, 0, 0]
+glist role.ghost = [0, 0, 0]
+glist role.color = ["#FF0000", "#66FF33", "#FF0000"]
+glist role.focus_x = [0, 0, 0]
+glist role.focus_y = [0, 0, 0]
+# ---- camera
+global stage.id = ""
+global stage.zoom = 1
+global cam.x = 0
+global cam.y = 0
+global cam.target_x = 0
+global cam.target_y = 0
+global cam.follow = 1
+global cam.zoom = 1
+global cam.base_zoom = 1
+global cam.bop = 1
+global cam.hud = 1
+global cam.bop_every = 4
+global cam.bop_power = 1
+global cam.shake = 0
+global cam.shake_x = 0
+global cam.shake_y = 0
+global cam.focus = 1
+global cam.push_x = 0
+global cam.push_y = 0
+global cam.push_at = -9
+global cam.sway_x = 0
+global cam.sway_y = 0
+global cam.view_x = 0
+global cam.view_y = 0
+global cam.scale = 1
+global cam.px = 0
+global cam.py = 0
+global hud.y = 0
+global hud.scale = 1
+global hud.bump = 0
+# ---- strums: items 1-4 = opponent, 5-8 = player
+global strum.line = 150
+glist strum.x = [0, 0, 0, 0, 0, 0, 0, 0]
+glist strum.y = [0, 0, 0, 0, 0, 0, 0, 0]
+glist strum.size = [100, 100, 100, 100, 100, 100, 100, 100]
+glist strum.angle = [0, 0, 0, 0, 0, 0, 0, 0]
+glist strum.ghost = [0, 0, 0, 0, 0, 0, 0, 0]
+glist strum.hit_at = [-9, -9, -9, -9, -9, -9, -9, -9]
+glist strum.cover = [0, 0, 0, 0, 0, 0, 0, 0]
+glist strum.splash = [0, 0, 0, 0, 0, 0, 0, 0]
+# ---- modchart
+glist mod.names
+glist mod.values
+glist mod.base
+global mod.active = 0
+# ---- commands and hooks
+glist command.queue
+glist hook.name
+glist hook.a
+glist hook.b
+glist hook.c
+glist hook.d
+glist hook.e
+global popup.rating = ""
+global hit.lane = 0
+global hit.type = ""
+global hit.rating = ""
+global hit.ms = 0
+global hit.side = ""
+global miss.lane = 0
+global miss.type = ""
+global event.name = ""
+global event.value1 = ""
+global event.value2 = ""
+global event.value3 = ""
+global event.value4 = ""
+global event.value5 = ""
+# ---- input
+glist binds = ["left arrow", "down arrow", "up arrow", "right arrow", "d", "f", "j", "k"]
+glist input.queue
+glist input.tapped
+glist input.held = [0, 0, 0, 0]
+glist input.pressed = [0, 0, 0, 0]
+global input.last_key = ""
+global ui.left = 0
+global ui.right = 0
+global ui.up = 0
+global ui.down = 0
+global ui.accept = 0
+global ui.back = 0
+global ui.click = 0
+global ui.mouse_x = 0
+global ui.mouse_y = 0
+global ui.mouse_moved = 0
+global ui.menu = 0
+# ---- what is written and painted in this frame
+glist text.string
+glist text.x
+glist text.y
+glist text.size
+glist text.align
+glist text.style
+glist text.fade
+glist font.width
+glist bold.letters
+glist bold.width
+global text.drawing = 0
+## the same for the letters on the song card
+glist letters.width
+glist glyph.costume
+glist glyph.line
+glist glyph.x
+glist glyph.hue
+glist glyph.bright
+glist glyph.wave
+glist paint.name
+glist paint.x
+glist paint.y
+glist paint.size
+glist paint.angle
+glist paint.hue
+glist paint.fade
+global draw.fade = 0
+global draw.holds = 0
+glist draw.costume
+glist draw.x
+glist draw.y
+glist draw.size
+glist draw.angle
+glist draw.ghost
+glist draw.hue
+glist draw.bright
+glist icons.id
+glist icons.frame
+glist icons.x
+glist icons.y
+glist icons.size
+glist icons.fade
+glist layer.raised
+# ---- options (the fast copies the engine reads while playing)
+glist options.key
+glist options.name
+glist options.section
+glist options.kind
+glist options.value
+glist options.min
+glist options.max
+glist options.step
+glist options.choices
+glist options.help
+global opt.downscroll = 0
+global opt.middlescroll = 0
+global opt.ghost_tapping = 1
+global opt.offset = 0
+global opt.scroll_speed = 0
+global opt.modcharts = 1
+global opt.flashing = 1
+global opt.cam_zoom = 1
+global opt.splashes = 1
+global opt.opponent_strums = 1
+global opt.lane_cover = 0
+global opt.quant_colors = 0
+global opt.hitsound = 0
+global opt.judge_counter = 0
+global opt.time_bar = 0
+global opt.show_ms = 0
+global opt.bar_colors = 0
+global opt.music = 100
+global opt.sfx = 100
+global opt.popups = 1
+global opt.score_text = 1
+global opt.mirror = 0
+global opt.shuffle = 0
+global opt.side = 0
+global opt.drain = 0
+global opt.sudden_death = 0
+global opt.rate = 1
+global opt.multiplier = 1
+global opt.widescreen = 0
+global opt.cam_move = 1
+# ---- saved scores
+glist scores.key
+glist scores.best
+glist scores.accuracy
+glist scores.rank
+# ---- menus
+glist story.levels = ["easy", "normal", "hard"]
+global results.new_best = 0
+global menu.difficulty = "normal"
+glist gameover.characters = ["bf"]
+glist credits.lines
+glist menu.items = ["PLAY", "OPTIONS", "CREDITS"]
+glist menu.pictures = ["play", "options", "credits"]
+glist menu.screens = ["play menu", "options", "credits"]
+glist menu.icons = ["play", "options", "credits"]
+glist menu.hues = [28, 162, 186]
+glist menu.help = ["Five ways to play.", "Controls, visuals, sound and more.", "The people behind all this."]
+global menu.dancer = "bf"
+global menu.pulse = 0
+global dance.beat = 0
+global menu.row = 1
+global cards.row = 1
+global menu.chosen = 0
+global options.back_to = "main menu"
+global options.letter = 1
+global title.seen = 0
+global title.joke1 = ""
+global title.joke2 = ""
+global menu.song = 1
+global menu.week = 1
+global menu.beat = 0
+global menu.level = 2
+global preview.id = ""
+global preview.start = 0
+global preview.bpm = 100
+global week.shown = 1
+global week.y = 0
+global week.pop = 0
+glist marathon.songs
+# ---- a run is everything from choosing a song to the results: one song, a week, a marathon...
+global run.queue = ""
+global run.week = ""
+global run.songs = 0
+global run.lap = 1
+global run.time = 30
+global run.total = 0
+global run.gain = 0.3
+global run.score = 0
+global run.sick = 0
+global run.good = 0
+global run.bad = 0
+global run.awful = 0
+global run.misses = 0
+global run.combo = 0
+global run.points = 0
+global run.judged = 0
+global run.notes = 0
+global run.helped = 0
+global run.deaths = 0
+# ---- the wall behind the menus
+global back.look = "none"
+global back.hue = 0
+global back.shown = 0
+global back.move = 0
+global back.swing = 0
+global back.band = 0
+global back.band_y = 26
+global back.band_size = 100
+global back.prop = ""
+global back.prop_x = 0
+global back.prop_y = 0
+global back.prop_size = 100
+# ---- the paint between two screens
+global wipe.t = 2
+global wipe.goal = 2
+global wipe.hue = 0
+global flash.amount = 0
+global flash.color = "white"
+global sfx.name = ""
+# ---- editors
+global edit.id = ""
+glist editors.ready
+glist canvas.costume
+glist canvas.x
+glist canvas.y
+glist canvas.size
+glist canvas.ghost
+glist canvas.bright
+global edit.save_id = ""
+global edit.save_level = 1
+global edit.row = 1
+glist edit.names
+glist edit.fps
+glist edit.loop
+glist edit.x
+glist edit.y
+glist edit.place
+glist edit.count
+global edit.start = 0
+global edit.zoom = 1
+glist edit.chart
+global edit.part = 0
+global edit.back_to = "chart editor"
+# ---- the pictures of the stage
+glist part.name
+glist part.x
+glist part.y
+glist part.scroll
+glist part.size
+glist part.layer
+glist part.swing
+glist part.pulse
+glist part.hue
+glist edit.events

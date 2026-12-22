@@ -1,0 +1,10 @@
+// modifiers in a song. args: file wide name,name,... seconds [err]
+const { start } = require('./rig.js'); const G = require('./go.js'); const [f, wide, names, secs, err] = process.argv.slice(2);
+(async () => { const t = await start(f, { out: '/tmp/mod/' + names, big: true, wide: wide == 1 }); await G.toFreeplay(t); await t.tap('ArrowDown', .2); await t.tap('ArrowRight', .3); await t.tap('m', 2);
+  const K = ['rate', 'side', 'mirror', 'shuffle', 'hidden', 'drunk', 'tornado', 'mini', 'drain', 'sudden_death', 'practice', 'botplay']; let at = 0;
+  for (const n of names.split(',')) { const i = K.indexOf(n); for (; at < i; at++) await t.tap('ArrowRight', .12); await t.tap('Enter', .2); if (n == 'rate') { for (let j = 0; j < 6; j++) await t.tap('ArrowRight', .1); await t.tap('Enter', .2); } }
+  const o = () => t.pg.evaluate(() => { const r = {}; V('options.key').value.forEach((k, i) => { if (V('options.section').value[i] == 'Modifiers' && V('options.value').value[i] != (k == 'rate' ? 1 : 0)) r[k] = V('options.value').value[i]; }); return JSON.stringify(r); });
+  await t.shot('0'); const on = await o(); await t.tap('x', 1.8); if (err != 'none') await G.human(t, +(err || 5)); await t.tap('Enter', 1); await t.until("V('song.running').value==1", 8);
+  const st = async m => console.log(names, m, on, await t.get('game.state'), 't', Math.round(await t.get('song.time')), 'rate', await t.get('song.rate'), 'x', await t.get('opt.multiplier'), 'score', Math.round(await t.get('play.score')), 'miss', await t.get('play.misses'), 'hp', (+await t.get('play.health')).toFixed(2), 'lanes', (await t.list(null, 'notes.lane')).slice(0, 10).join(''), JSON.stringify(await t.stats()));
+  await G.at(t, 1.5); await t.shot('1'); await G.at(t, +secs / 2); await t.shot('2'); await st('mid'); await G.at(t, +secs); await t.shot('3'); await st('end'); if (await t.get('game.state') != 'play') { await t.run(1.5); await t.shot('4'); await st('after'); }
+  await t.end(); })().catch(e => { console.log(names, 'ERR', e.message); process.exit(1); });

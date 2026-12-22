@@ -1,0 +1,65 @@
+section "PLAYHEAD TOOLBOX" "The place in the song that an editor looks at (my.pos, in milliseconds), and the music that plays from there. While it plays, the block 'while playing' runs once per frame."
+local my.pos = 0
+local my.snap = 4
+local my.state = "stopped"
+local my.start = 0
+local my.from = 0
+local my.rush = 0
+local my.rush_start = 0
+local my.beat_ms = 600
+llist my.snaps = [1, 2, 3, 4, 6, 8, 12, 16]
+
+proc move_playhead "move the playhead while the music plays"() warp:
+    if my.state == "starting":
+        my.state = "seeking"
+        my.start = engine.last_timer
+        my.rush_start = 0
+        bc "song: start audio"
+    elif my.state == "seeking" and my.rush_start == 0:
+        my.rush_start = song.sound_changed
+    if my.state == "seeking":
+        ## Sounds always start at 0:00, so the music races to the right place first (silently, 8 times as fast).
+        if (engine.last_timer - my.start) * 8000 >= my.from:
+            my.state = "playing"
+            my.from = (engine.last_timer - my.start) * 8000
+            my.start = engine.last_timer
+            song.pitch = 0
+            song.muted = 0
+            bc "song: set pitch"
+            my.rush = 1
+    elif my.state == "playing" and my.rush == 1:
+        ## The exact position, measured with the exact clock.
+        my.rush = 0
+        my.from = (song.sound_changed - my.rush_start) * 8000
+    if my.state == "playing":
+        my.pos = my.from + (engine.last_timer - my.start) * 1000
+        while_playing()
+        if my.pos > song.length:
+            stop_music()
+
+proc start_music "play from the playhead"() warp:
+    my.state = "starting"
+    my.from = my.pos
+    vocals.player = 1
+    vocals.opponent = 1
+    song.muted = 1
+    song.pitch = 360
+    bc "song: set pitch"
+
+proc stop_music "stop the music"() warp:
+    my.state = "stopped"
+    bc "song: stop audio"
+    snap_playhead()
+
+proc snap_playhead "put the playhead on the grid"() warp:
+    my.pos = round(my.pos / my.beat_ms * my.snaps[my.snap]) * my.beat_ms / my.snaps[my.snap]
+
+proc scroll "scroll by %s grid lines"(lines) warp:
+    if not my.state == "stopped":
+        stop_music()
+    my.pos += $lines * my.beat_ms / my.snaps[my.snap]
+    if my.pos < 0:
+        my.pos = 0
+    if my.pos > song.length:
+        my.pos = song.length
+    snap_playhead()

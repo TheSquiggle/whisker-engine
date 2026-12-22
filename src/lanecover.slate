@@ -1,0 +1,12 @@
+section "LANE DARKNESS" "Option: a dark strip behind the player's notes."
+when bc "frame: draw":
+    if opt.lane_cover > 0 and (game.state == "play" or game.state == "pause"):
+        goto (strum.x[5] + strum.x[8]) / 2, 0
+        setsize 100 * hud.scale
+        effect ghost 100 - opt.lane_cover
+        show
+    else:
+        hide
+
+when bc "layer 07 lane darkness":
+    front

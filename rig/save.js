@@ -1,0 +1,1 @@
+const { start } = require('./rig.js'); (async () => { const t = await start(process.argv[2] || '/tmp/b.sb3', {}); console.log('editor save bytes', await t.pg.evaluate(() => new TextEncoder().encode(vm.toJSON()).length)); await t.end(); })();

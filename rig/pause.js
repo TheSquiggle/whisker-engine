@@ -1,0 +1,8 @@
+// pause menu, results, and a death. args: file wide
+const { start } = require('./rig.js'); const G = require('./go.js'); const [f, wide, part] = process.argv.slice(2);
+(async () => { const t = await start(f, { out: '/tmp/pp' + wide, big: true, wide: wide == 1 }); await G.toFreeplay(t); const st = async m => console.log(m, await t.get('game.state'), await t.get('song.id'), Math.round(await t.get('song.time')), JSON.stringify(await t.stats()));
+  if (part == 'pause') { await G.play(t, 1, 1); await G.at(t, 3); await t.tap('p', .12); await t.shot('1'); await t.run(.6); await t.tap('ArrowDown', .3); await t.shot('2'); await st('paused'); await t.tap('ArrowUp', .3); await t.tap('Enter', .15); await t.shot('3'); await t.until("V('game.state').value=='play'", 10); await st('back'); await G.at(t, 6); await t.shot('4');
+    await t.tap('p', .4); for (let i = 0; i < 4; i++) await t.tap('ArrowDown', .1); await t.tap('Enter', 2); await st('exit'); await t.shot('5'); }
+  if (part == 'death') { await t.set('play.health', 1); await G.play(t, 1, 0); await t.until("V('game.state').value!='play'", 60); await st('dead'); await t.run(1); await t.shot('d1'); await t.run(2.5); await t.shot('d2'); await t.tap('x', 2); await st('left'); }
+  if (part == 'res') { await G.human(t, 8); await G.play(t, 0, 0); await G.at(t, 20); await t.shot('r0'); await t.until("V('game.state').value=='results'", 100); await t.run(.5); await t.shot('r1'); await t.run(.72); await t.shot('r2'); await t.run(1.2); await t.shot('r3'); await st('results'); await t.tap('Enter', 2); await t.shot('r4'); await st('back'); }
+  await t.end(); })();

@@ -1,0 +1,27 @@
+llist my.words
+local my.word = ""
+local my.j = 0
+
+## Cuts a text at its spaces and puts the pieces in my.words.
+proc split "split %s into words"(line) warp:
+    my.words.clear()
+    my.word = ""
+    my.j = 1
+    repeat strlen($line):
+        if letter(my.j, $line) == " ":
+            if strlen(my.word) > 0:
+                my.words.add(my.word)
+            my.word = ""
+        else:
+            my.word = join(my.word, letter(my.j, $line))
+        my.j += 1
+    if strlen(my.word) > 0:
+        my.words.add(my.word)
+
+## Puts word number n and everything after it into my.word. So names may have spaces.
+proc rest "the rest from word %s on"(n) warp:
+    my.word = my.words[$n]
+    my.j = $n + 1
+    repeat len(my.words) - $n:
+        my.word = join(my.word, " ", my.words[my.j])
+        my.j += 1

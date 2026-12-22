@@ -1,0 +1,765 @@
+section "1. HITTING NOTES" "The heart of the game: compares key presses with the notes, then changes score, combo and health."
+local my.id = 0
+local my.pool = 0
+local my.hold_pool = 0
+local my.kind = "arrow"
+local my.item = 0
+local my.last_item = 0
+local my.first = 1
+local my.i = 0
+local my.c = 0
+local my.lane = 0
+local my.found = 0
+local my.spare = 0
+local my.now = 0
+local my.ms = 0
+local my.points = 0
+local my.health = 0
+local my.rating = ""
+local my.type = 0
+local my.who = 0
+local my.far = 0
+local my.scale = 0
+llist my.recent
+llist my.push_x = [-9, 0, 0, 9]
+llist my.push_y = [0, -7, 7, 0]
+llist my.hold_note = [0, 0, 0, 0, 0, 0, 0, 0]
+
+when bc "song: prepare":
+    if my.id == 0:
+        reset_lanes()
+        if my.pool == 0:
+            make_first_clones()
+
+when bc "modchart: prepare":
+    if my.id == 0:
+        reset_lanes()
+        my.now = 0
+        if my.pool == 0:
+            make_first_clones()
+
+## The Modchart Editor walks around in the song. All notes before the playhead count as hit.
+when bc "modchart: replay":
+    if my.id == 0:
+        mark_hit_notes()
+
+proc mark_hit_notes "hit every note before song.time"() warp:
+    if song.time < my.now:
+        my.first = 1
+        my.i = 1
+        repeat len(notes.state):
+            notes.state[my.i] = 0
+            my.i += 1
+    my.now = song.time
+    my.i = my.first
+    until my.i > len(notes.time) or notes.time[my.i] > my.now:
+        if notes.state[my.i] == 0 and my.now - notes.time[my.i] < 80:
+            strum.hit_at[notes.lane[my.i]] = engine.clock
+        ## 3 = still being held, 4 = finished
+        if notes.state[my.i] < 4:
+            notes.state[my.i] = 3
+            if notes.time[my.i] + notes.length[my.i] <= my.now:
+                notes.state[my.i] = 4
+        my.i += 1
+    until my.first > len(notes.time) or not notes.state[my.first] == 4:
+        my.first += 1
+
+proc reset_lanes "forget everything about the last song"() warp:
+    my.first = 1
+    my.recent.clear()
+    my.i = 1
+    repeat 8:
+        strum.hit_at[my.i] = -9
+        strum.cover[my.i] = 0
+        strum.splash[my.i] = 0
+        my.hold_note[my.i] = 0
+        my.i += 1
+
+when bc "frame: notes":
+    if my.id == 0 and song.running == 1:
+        play_notes()
+
+proc play_notes "one frame of gameplay"() warp:
+    ## A key pressed since the last frame was pressed, on average, half a frame ago. Judging with that time is fairer.
+    my.now = song.time - engine.dt * 500 * song.rate
+    if play.botplay == 0:
+        my.c = 1
+        repeat 4:
+            if input.pressed[my.c] == 1:
+                press(my.c + 4)
+            my.c += 1
+    role.holding[1] = 0
+    role.holding[2] = 0
+    check_notes()
+    if play.botplay == 0:
+        if input.held[1] == 1 or input.held[2] == 1 or input.held[3] == 1 or input.held[4] == 1:
+            role.holding[play.side] = 1
+    if opt.drain == 1 and song.time > 0:
+        play.health -= engine.dt * 0.04
+    if play.health > 2:
+        play.health = 2
+    ## Survival: the health bar is a clock that runs out.
+    if game.mode == "survival" and song.time > 0:
+        ## It starts slow and gets faster the longer you live.
+        run.time -= engine.dt * (0.5 + run.total / 300)
+        run.total += engine.dt
+        if run.time > 30:
+            run.time = 30
+        play.health = run.time / 15
+    until len(my.recent) == 0 or my.recent[1] > engine.clock - 1:
+        my.recent.del(1)
+    play.nps = len(my.recent)
+    if play.health <= 0:
+        play.health = 0
+        if play.practice == 0:
+            song.running = 0
+            bc "game: over"
+
+## Finds the oldest note of this lane that is close enough to hit. Notes marked "avoid" (hurt notes) are only used when there is no normal one.
+proc press "the player pressed lane %s"(lane) warp:
+    my.found = 0
+    my.spare = 0
+    my.i = my.first
+    until my.i > len(notes.time) or notes.time[my.i] > my.now + 160 or my.found > 0:
+        if notes.lane[my.i] == $lane and notes.state[my.i] == 0 and notes.time[my.i] >= my.now - 160:
+            if notes.type[my.i] > 0 and types.avoid[notes.type[my.i]] == 1:
+                ## Hurt notes only count when they are really close.
+                if my.spare == 0 and abs(notes.time[my.i] - my.now) < 90:
+                    my.spare = my.i
+            else:
+                my.found = my.i
+        my.i += 1
+    if my.found == 0:
+        my.found = my.spare
+    if my.found > 0:
+        hit_note(my.found)
+    elif opt.ghost_tapping == 0 and song.time > 0:
+        ghost_miss($lane)
+
+## Walks over every note that is near. This plays the opponent and botplay, notices misses and takes care of long notes.
+proc check_notes "check the notes near the strum line"() warp:
+    my.i = my.first
+    until my.i > len(notes.time) or notes.time[my.i] > song.time + 200:
+        my.lane = notes.lane[my.i]
+        if notes.state[my.i] == 0:
+            if my.lane < 5 or play.botplay == 1:
+                if song.time >= notes.time[my.i]:
+                    if notes.type[my.i] > 0 and types.avoid[notes.type[my.i]] == 1:
+                        notes.state[my.i] = 4
+                    else:
+                        hit_note(my.i)
+            elif notes.time[my.i] < my.now - 160:
+                miss_note(my.i)
+        elif notes.state[my.i] == 3:
+            hold_note(my.i)
+        my.i += 1
+    ## Forget notes that are finished and far behind.
+    until my.first > len(notes.time) or notes.time[my.first] + notes.length[my.first] > song.time - 700 or notes.state[my.first] == 0:
+        my.first += 1
+
+## notes.state: 0 = coming, 2 = missed, 3 = being held, 4 = done, 5 = let go too early
+proc hit_note "note %s was hit"(n) warp:
+    my.lane = notes.lane[$n]
+    my.type = notes.type[$n]
+    my.ms = my.now - notes.time[$n]
+    notes.state[$n] = 4
+    if notes.length[$n] > 0:
+        notes.state[$n] = 3
+        my.hold_note[my.lane] = $n
+    strum.hit_at[my.lane] = engine.clock
+    my.who = 1
+    if (my.lane < 5 and play.side == 1) or (my.lane > 4 and play.side == 2):
+        my.who = 2
+    sing(my.who, (my.lane - 1) % 4 + 1, "", my.type)
+    ## The camera leans a little into the direction of the note.
+    if my.who == cam.focus and opt.cam_move == 1:
+        cam.push_x = my.push_x[(my.lane - 1) % 4 + 1]
+        cam.push_y = my.push_y[(my.lane - 1) % 4 + 1]
+        cam.push_at = engine.clock
+    my.rating = "sick"
+    if my.lane < 5:
+        if my.who == 1:
+            vocals.player = 1
+        else:
+            vocals.opponent = 1
+        add_hook("onNoteHit", my.lane, types.id[my.type], "", 0, "opponent")
+    else:
+        if play.botplay == 1:
+            my.ms = 0
+        judge()
+        add_hook("onNoteHit", my.lane, types.id[my.type], my.rating, my.ms, "player")
+
+## TIMING WINDOWS AND SCORE, straight from the original game (its "PBOT1" system):
+## up to 45 ms = sick, 90 = good, 135 = bad, 160 = awful. The score falls off smoothly from 500.
+proc judge "judge the hit"() warp:
+    if my.who == 1:
+        vocals.player = 1
+    else:
+        vocals.opponent = 1
+    play.last_ms = my.ms
+    play.last_hit_at = engine.clock
+    my.points = 500
+    if abs(my.ms) > 5:
+        my.points = floor(500 * (1 - 1 / (1 + exp(-0.08 * (abs(my.ms) - 54.99)))) + 9)
+    play.combo += 1
+    if abs(my.ms) <= 45:
+        play.sick += 1
+        play.points += 1
+        my.health = 0.03
+        if opt.splashes == 1:
+            strum.splash[my.lane] = strum.splash[my.lane] + 1
+    elif abs(my.ms) <= 90:
+        my.rating = "good"
+        play.good += 1
+        play.points += 0.7
+        my.health = 0.015
+    elif abs(my.ms) <= 135:
+        my.rating = "bad"
+        play.bad += 1
+        play.points += 0.35
+        my.health = 0
+        play.combo = 0
+    else:
+        my.rating = "awful"
+        play.awful += 1
+        my.health = -0.02
+        play.combo = 0
+    ## A note type can have its own health change, for example hurt notes.
+    if my.type > 0 and not types.health_hit[my.type] == "":
+        my.health = types.health_hit[my.type] / 50
+        if types.avoid[my.type] == 1:
+            play.misses += 1
+            play.combo = 0
+            my.rating = "miss"
+            sfx.name = "miss"
+            bc "sfx: play"
+    play.score += my.points * play.multiplier
+    play.health += my.health
+    ## Survival: every hit buys time.
+    run.time += run.gain * my.health / 0.03
+    hud.bump = 1
+    play.judged += 1
+    if play.combo > play.best_combo:
+        play.best_combo = play.combo
+    my.recent.add(engine.clock)
+    update_accuracy()
+    if not my.rating == "miss":
+        popup.rating = my.rating
+        bc "popup: rating"
+        if opt.hitsound == 1:
+            sfx.name = "hit"
+            bc "sfx: play"
+
+proc update_accuracy "work out the accuracy"() warp:
+    play.accuracy = 100
+    if play.judged > 0:
+        play.accuracy = floor(play.points / play.judged * 10000) / 100
+
+proc miss_note "note %s was missed"(n) warp:
+    notes.state[$n] = 2
+    my.lane = notes.lane[$n]
+    my.type = notes.type[$n]
+    ## Letting a hurt note pass is the right thing to do.
+    if my.type == 0 or types.avoid[my.type] == 0:
+        play.score -= 100
+        my.health = -0.08
+        if my.type > 0 and not types.health_miss[my.type] == "":
+            my.health = types.health_miss[my.type] / 50
+        play.health += my.health
+        play.judged += 1
+        update_accuracy()
+        count_miss()
+        add_hook("onNoteMiss", my.lane, types.id[my.type], "", 0, "player")
+
+proc count_miss "everything a miss does"() warp:
+    play.misses += 1
+    run.time -= 1.2
+    if play.combo > 69 and not role.id[3] == "":
+        request_anim(3, "drop70")
+    play.combo = 0
+    if opt.sudden_death == 1:
+        play.health = 0
+    if play.side == 1:
+        vocals.player = 0
+    else:
+        vocals.opponent = 0
+    sing(play.side, (my.lane - 1) % 4 + 1, "miss", 0)
+    sfx.name = "miss"
+    bc "sfx: play"
+
+proc ghost_miss "pressed lane %s with no note there"(lane) warp:
+    my.lane = $lane
+    play.health -= 0.08
+    play.score -= 10
+    count_miss()
+
+## Long notes: 6% health and 250 points per second, as long as the key stays down.
+proc hold_note "keep holding note %s"(n) warp:
+    my.who = 1
+    if (my.lane < 5 and play.side == 1) or (my.lane > 4 and play.side == 2):
+        my.who = 2
+    if song.time >= notes.time[$n] + notes.length[$n]:
+        notes.state[$n] = 4
+        strum.cover[my.lane] = 0
+        if my.lane > 4:
+            strum.cover[my.lane] = 2
+    elif my.lane < 5 or play.botplay == 1 or input.held[my.lane - 4] == 1:
+        strum.cover[my.lane] = 1
+        strum.hit_at[my.lane] = engine.clock
+        role.holding[my.who] = 1
+        if my.lane > 4:
+            play.score += engine.dt * 250 * song.rate * play.multiplier
+            play.health += engine.dt * 0.12 * song.rate
+            run.time += engine.dt * 0.5
+    else:
+        ## Let go. The last 160 ms are free; earlier than that costs points and the combo.
+        strum.cover[my.lane] = 0
+        if notes.time[$n] + notes.length[$n] - song.time > 160:
+            notes.state[$n] = 5
+            play.score -= (notes.time[$n] + notes.length[$n] - song.time) * 0.125
+            count_miss()
+        else:
+            notes.state[$n] = 4
+
+## Tells a character to sing. The animation is called singLEFT, singDOWN, singUP or singRIGHT, plus an ending such as "miss" or "-alt".
+proc sing "character %s sings direction %s, ending %s, note type %s"(who, dir, ending, type) warp:
+    if $type == 0:
+        request_anim($who, join(my.sing[$dir], $ending))
+    elif not types.suffix[$type] == "none":
+        request_anim($who, join(my.sing[$dir], $ending, types.suffix[$type]))
+llist my.sing = ["singLEFT", "singDOWN", "singUP", "singRIGHT"]
+
+proc request_anim "character %s plays %s"(who, name) warp:
+    role.anim[$who] = $name
+    role.tick[$who] = role.tick[$who] + 1
+
+proc add_hook "queue hook %s with %s %s %s %s %s"(name, a, b, c, d, e) warp:
+    hook.name.add($name)
+    hook.a.add($a)
+    hook.b.add($b)
+    hook.c.add($c)
+    hook.d.add($d)
+    hook.e.add($e)
+
+section "2. WHERE NOTES GO" "Works out the position of every strum and note, including downscroll, middlescroll and all modchart modifiers."
+local m.x = 0
+local m.y = 0
+local m.angle = 0
+local m.alpha = 0
+local m.stealth = 0
+local m.dark = 0
+local m.reverse = 0
+local m.split = 0
+local m.cross = 0
+local m.alternate = 0
+local m.center = 0
+local m.flip = 0
+local m.invert = 0
+local m.drunk = 0
+local m.tipsy = 0
+local m.beat = 0
+local m.wave = 0
+local m.boost = 0
+local m.brake = 0
+local m.tornado = 0
+local m.zigzag = 0
+local m.bounce = 0
+local m.bumpy = 0
+local m.mini = 0
+local m.dizzy = 0
+local m.confusion = 0
+local m.hidden = 0
+local m.sudden = 0
+local m.blink = 0
+local m.speed = 0
+local m.rotate = 0
+local my.loaded = 0
+local my.beat_push = 0
+local my.d = 0
+local my.t = 0
+local my.r = 0
+local p.x = 0
+local p.y = 0
+local p.size = 100
+local p.angle = 0
+local p.ghost = 0
+llist strum.base = [-201, -159, -117, -75, 39, 81, 123, 165]
+llist lane.base = [-201, -159, -117, -75, 39, 81, 123, 165]
+llist lane.scroll = [1, 1, 1, 1, 1, 1, 1, 1]
+
+## Strum positions without modchart. In middlescroll the player is in the centre and the opponent is split to both sides.
+proc place_lanes "place the eight lanes"() warp:
+    my.i = 1
+    repeat 8:
+        lane.base[my.i] = strum.base[my.i]
+        if opt.middlescroll == 1:
+            if my.i > 4:
+                lane.base[my.i] = (my.i - 6.5) * 42
+            elif my.i > 2:
+                lane.base[my.i] = 0 - strum.base[5 - my.i]
+        my.i += 1
+
+## Copies the modifier numbers of one side into variables with real names. Everything becomes 0 to 1 instead of percent.
+proc load_modifiers "load the modifiers of side %s"(side) warp:
+    my.loaded = $side
+    my.t = ($side - 1) * len(mod.names)
+    m.x = mod.values[my.t + 1]
+    m.y = mod.values[my.t + 2]
+    m.angle = mod.values[my.t + 3]
+    m.alpha = mod.values[my.t + 4]
+    m.stealth = mod.values[my.t + 5]
+    m.dark = mod.values[my.t + 6]
+    m.reverse = mod.values[my.t + 7] / 100
+    m.split = mod.values[my.t + 8] / 100
+    m.cross = mod.values[my.t + 9] / 100
+    m.alternate = mod.values[my.t + 10] / 100
+    m.center = mod.values[my.t + 11] / 100
+    m.flip = mod.values[my.t + 12] / 100
+    m.invert = mod.values[my.t + 13] / 100
+    m.drunk = mod.values[my.t + 14] / 100
+    m.tipsy = mod.values[my.t + 15] / 100
+    m.beat = mod.values[my.t + 16] / 100
+    m.wave = mod.values[my.t + 17] / 100
+    m.boost = mod.values[my.t + 18] / 100
+    m.brake = mod.values[my.t + 19] / 100
+    m.tornado = mod.values[my.t + 20] / 100
+    m.zigzag = mod.values[my.t + 21] / 100
+    m.bounce = mod.values[my.t + 22] / 100
+    m.bumpy = mod.values[my.t + 23] / 100
+    m.mini = mod.values[my.t + 24] / 100
+    m.dizzy = mod.values[my.t + 25] / 100
+    m.confusion = mod.values[my.t + 26] / 100
+    m.hidden = mod.values[my.t + 27] / 100
+    m.sudden = mod.values[my.t + 28] / 100
+    m.blink = mod.values[my.t + 29] / 100
+    m.speed = mod.values[my.t + 30] / 100
+    m.rotate = mod.values[my.t + 31]
+
+## THE IMPORTANT ONE: where is a note that is "far" away from its strum? (far 0 = exactly on the strum)
+## The answer goes into p.x, p.y, p.size, p.angle and p.ghost. Strums use it too, with far = 0.
+proc path "find the place in lane %s at distance %s"(lane, far) warp:
+    p.x = lane.base[$lane]
+    p.size = 100
+    p.angle = 0
+    p.ghost = 0
+    if $lane < 5 and opt.middlescroll == 1:
+        p.ghost = 65
+    if mod.active == 0:
+        p.y = (strum.line - $far) * lane.scroll[$lane]
+    else:
+        bend($lane, ($lane - 1) % 4, $far)
+
+## MODIFIERS. Each line adds one effect. To invent a new modifier: add its name in the Events sprite, load it above, use it here.
+proc bend "bend lane %s column %s at distance %s"(lane, col, far) warp:
+    my.d = $far * (1 + m.speed)
+    if not m.boost == 0:
+        my.d += m.boost * (my.d * 540 / (my.d + 300) - my.d)
+    if not m.brake == 0:
+        my.d += m.brake * (my.d * my.d / 360 - my.d)
+    if not m.wave == 0:
+        my.d += m.wave * 20 * sin(my.d * 1.5)
+    ## Which way does this lane scroll? 0 = normal, 1 = turned around.
+    my.r = m.reverse + m.split * floor($col / 2) + m.alternate * ($col % 2)
+    if $col == 1 or $col == 2:
+        my.r += m.cross
+    my.r = my.r % 2
+    if my.r > 1:
+        my.r = 2 - my.r
+    p.y = (strum.line * (1 - 2 * my.r) * (1 - m.center) - my.d * (1 - 2 * my.r)) * lane.scroll[$lane]
+    p.x += m.flip * (63 - 42 * $col)
+    p.x += m.invert * (42 - 84 * ($col % 2))
+    p.x += m.drunk * 21 * cos(song.time * 0.0573 + $col * 11.46 + my.d * 1.6)
+    p.y += m.tipsy * 17 * cos(song.time * 0.06876 + $col * 103)
+    p.x += m.beat * my.beat_push * cos(my.d * 2.5)
+    if not m.tornado == 0:
+        p.x += m.tornado * 63 * (cos(acos(($col - 1.5) / 1.5) + my.d * 0.95) - ($col - 1.5) / 1.5)
+    if not m.zigzag == 0:
+        p.x += m.zigzag * 42 * (abs((my.d / 42 + 1) % 4 - 2) - 1)
+    p.x += m.bounce * 21 * abs(sin(my.d * 0.95))
+    if not m.mini == 0:
+        p.size = p.size * (1 - 0.5 * m.mini)
+        p.x -= ($col - 1.5) * 21 * m.mini
+    p.size += m.bumpy * 40 * sin(my.d * 2)
+    p.x += m.x + mod.values[my.t + 32 + $col]
+    p.y += m.y + mod.values[my.t + 36 + $col]
+    p.angle = m.angle + m.confusion * song.beat * 90
+    if not m.rotate == 0:
+        ## Turn the whole field around its own centre.
+        my.r = p.x - lane.base[$lane] + ($col - 1.5) * 42
+        p.x = lane.base[$lane] - ($col - 1.5) * 42 + my.r * cos(m.rotate) + p.y * sin(m.rotate)
+        p.y = p.y * cos(m.rotate) - my.r * sin(m.rotate)
+    p.ghost += m.alpha
+    if not m.blink == 0:
+        p.ghost += m.blink * 100 * abs(sin(song.beat * 180))
+
+## Works out all eight strums. The Strums and Splashes sprites only copy these numbers.
+proc place_strums "place the strums"() warp:
+    ## "beat" pushes the lanes left and right in time with the music.
+    my.t = (song.beat + 0.2) % 1
+    my.beat_push = 0
+    if my.t < 0.2:
+        my.beat_push = 13 * (my.t / 0.2) * (my.t / 0.2)
+    elif my.t < 0.5:
+        my.beat_push = 13 * (1 - ((my.t - 0.2) / 0.3) * ((my.t - 0.2) / 0.3))
+    if floor(song.beat + 0.2) % 2 == 1:
+        my.beat_push = 0 - my.beat_push
+    strum.line = screen.top - 30
+    place_lanes()
+    my.i = 1
+    repeat 8:
+        lane.scroll[my.i] = 1
+        if opt.downscroll == 1:
+            lane.scroll[my.i] = -1
+        if mod.active == 1 and my.i % 4 == 1:
+            load_modifiers((my.i + 3) / 4)
+        path(my.i, 0)
+        ## During the countdown the arrows drop in one after the other.
+        my.d = 1 - (song.beat + 4.6 - (my.i - 1) % 4 * 0.22) / 1.1
+        if my.d > 0:
+            if my.d > 1:
+                my.d = 1
+            p.y += my.d * my.d * (2.4 * my.d - 1.4) * 80 * lane.scroll[my.i]
+            p.angle += my.d * my.d * 120
+            p.ghost += my.d * 100
+        strum.x[my.i] = p.x * hud.scale
+        strum.y[my.i] = p.y * hud.scale + hud.y
+        strum.size[my.i] = p.size * hud.scale * art.size
+        strum.angle[my.i] = p.angle
+        strum.ghost[my.i] = p.ghost
+        if mod.active == 1:
+            strum.ghost[my.i] = p.ghost + m.dark
+        if my.i < 5 and opt.opponent_strums == 0:
+            strum.ghost[my.i] = 100
+        my.i += 1
+
+section "3. DRAWING NOTES" "First everything is written into the draw.* lists, then one clone shows each item. Long notes come first, then the arrows."
+llist dir.name = ["left", "down", "up", "right"]
+llist dir.hue = [178, 100, 65, 199]
+local my.name = ""
+local my.from = 0
+local my.to = 0
+local my.at = 0
+local my.hue = 0
+local my.bright = 0
+local my.fade = 0
+local my.look = ""
+local my.x = 0
+local my.y = 0
+local my.limit = 0
+
+when bc "frame: draw":
+    if my.id == 0 and (game.state == "play" or game.state == "pause" or game.state == "modchart editor"):
+        draw_notes()
+        make_clones()
+        bc "notes: show"
+    if my.id > 0 and game.state == "game over":
+        hide
+
+## Clones are made only when more are needed, and then used again and again.
+## Long notes and arrows have separate clones, because long notes lie UNDER the strums and arrows lie on top of them.
+proc make_clones "make sure there is a clone for every drawing"() warp:
+    if draw.holds > my.hold_pool or len(draw.x) - draw.holds > my.pool:
+        repeat draw.holds - my.hold_pool:
+            add_clone("hold")
+        repeat len(draw.x) - draw.holds - my.pool:
+            add_clone("arrow")
+        ## New clones appear somewhere in the pile, so everything from the notes upwards is sorted again.
+        bc "layers: notes and up"
+
+proc add_clone "add one clone for %s drawings"(kind) warp:
+    if my.pool + my.hold_pool < 120:
+        my.kind = $kind
+        if $kind == "hold":
+            my.hold_pool += 1
+            my.id = my.hold_pool
+        else:
+            my.pool += 1
+            my.id = my.pool
+        clone
+        my.id = 0
+        my.kind = "arrow"
+
+## Most of the clones are made while the song loads.
+proc make_first_clones "make the clones most songs need"() warp:
+    repeat 22:
+        add_clone("hold")
+    repeat 14:
+        add_clone("arrow")
+
+proc draw_notes "write down everything that has to be drawn"() warp:
+    place_strums()
+    draw.costume.clear()
+    draw.x.clear()
+    draw.y.clear()
+    draw.size.clear()
+    draw.angle.clear()
+    draw.ghost.clear()
+    draw.hue.clear()
+    draw.bright.clear()
+    ## 0.16875 units per millisecond is the original game's speed (0.45 pixels) at our scale.
+    my.scale = 0.16875 * song.speed / song.rate
+    my.limit = (2 * strum.line + 45) / my.scale
+    if mod.active == 1:
+        my.limit = my.limit * 1.6
+    my.loaded = 0
+    my.i = my.first
+    until my.i > len(notes.time) or notes.time[my.i] > song.time + my.limit:
+        if notes.length[my.i] > 0 and not notes.state[my.i] == 4:
+            draw_hold()
+        my.i += 1
+    draw.holds = len(draw.x)
+    my.i = my.first
+    until my.i > len(notes.time) or notes.time[my.i] > song.time + my.limit:
+        if notes.state[my.i] == 0 or notes.state[my.i] == 2:
+            draw_arrow()
+        my.i += 1
+
+proc prepare_note "look up lane, color and type of note my.i"() warp:
+    my.lane = notes.lane[my.i]
+    my.c = (my.lane - 1) % 4 + 1
+    my.type = notes.type[my.i]
+    if mod.active == 1:
+        if my.lane < 5:
+            if not my.loaded == 1:
+                load_modifiers(1)
+        elif not my.loaded == 2:
+            load_modifiers(2)
+    my.fade = 0
+    if notes.state[my.i] == 2 or notes.state[my.i] == 5:
+        my.fade = 60
+    if my.lane < 5 and opt.opponent_strums == 0:
+        my.fade = 100
+    my.hue = 0
+    my.bright = 0
+    my.look = ""
+    if my.type > 0:
+        my.look = types.look[my.type]
+        my.hue = types.hue[my.type]
+        my.bright = types.bright[my.type]
+    elif opt.quant_colors == 1:
+        ## Color by rhythm: red on the beat, blue on half beats, purple on quarters, yellow for the rest.
+        my.at = ((notes.time[my.i] - song.bpm_time) / song.beat_ms * 4 + 0.1) % 4
+        my.hue = 33
+        if my.at < 0.3:
+            my.hue = 199
+        elif my.at > 2 and my.at < 2.3:
+            my.hue = 125
+        elif my.at % 1 < 0.3:
+            my.hue = 160
+        my.hue -= dir.hue[my.c]
+
+proc draw_arrow "draw the arrow of note my.i"() warp:
+    prepare_note()
+    my.far = (notes.time[my.i] - song.time) * my.scale
+    path(my.lane, my.far)
+    if mod.active == 1:
+        hide_by_distance()
+        p.angle += m.dizzy * my.far
+    add_drawing(join(my.look, "note ", dir.name[my.c]), p.x, p.y, p.size, p.angle, p.ghost + my.fade)
+
+## hidden = notes fade out before they arrive. sudden = notes appear late.
+proc hide_by_distance "hidden, sudden and stealth"() warp:
+    p.ghost += m.stealth
+    if m.hidden > 0 and my.far < 170:
+        p.ghost += m.hidden * (170 - my.far) * 2
+    if m.sudden > 0 and my.far > 130:
+        p.ghost += m.sudden * (my.far - 130) * 2
+
+## A long note is built from 32 unit pieces (8 unit pieces when it is short) and a round tail.
+proc draw_hold "draw the long part of note my.i"() warp:
+    prepare_note()
+    my.from = (notes.time[my.i] - song.time) * my.scale
+    my.to = my.from + notes.length[my.i] * my.scale
+    if notes.state[my.i] == 3 or my.from < 0 and not notes.state[my.i] == 2:
+        my.from = 0
+    if my.to > 2 * strum.line + 70 and mod.active == 0:
+        my.to = 2 * strum.line + 70
+    if my.to > my.from:
+        my.name = 32
+        if my.to - my.from < 32:
+            my.name = 8
+        my.at = my.from + my.name / 2
+        until my.at + my.name / 2 > my.to:
+            draw_piece(join(my.look, "hold", my.name, " ", dir.name[my.c]), my.at)
+            my.at += my.name - 1
+        ## One last piece, pushed back so that it ends exactly at the end.
+        if my.to - my.from >= 8:
+            draw_piece(join(my.look, "hold", my.name, " ", dir.name[my.c]), my.to - my.name / 2)
+        draw_piece(join(my.look, "tail ", dir.name[my.c]), my.to - 1)
+
+## With a modchart, each piece also turns to follow the curve of its path.
+proc draw_piece "draw piece %s at distance %s"(name, far) warp:
+    my.far = $far
+    if mod.active == 1:
+        path(my.lane, my.far + 4)
+        my.x = p.x
+        my.y = p.y
+        path(my.lane, my.far)
+        my.x -= p.x
+        my.y -= p.y
+        hide_by_distance()
+        p.angle = 0
+        if not my.y == 0:
+            p.angle = atan(my.x / my.y)
+        if my.y > 0:
+            p.angle += 180
+    else:
+        path(my.lane, my.far)
+        if lane.scroll[my.lane] < 0:
+            p.angle = 180
+    add_drawing($name, p.x, p.y, p.size, p.angle, p.ghost + my.fade)
+
+proc add_drawing "draw %s at x: %s y: %s size %s angle %s ghost %s"(name, x, y, size, angle, ghost) warp:
+    if $ghost < 100 and abs($y) < screen.top + 25:
+        draw.costume.add($name)
+        draw.x.add($x * hud.scale)
+        draw.y.add($y * hud.scale + hud.y)
+        ## The pictures are drawn 1.4 times too big, so they stay sharp when the screen zooms. art.size brings them back to normal.
+        draw.size.add($size * hud.scale * art.size)
+        draw.angle.add($angle + 90)
+        draw.ghost.add($ghost)
+        draw.hue.add(my.hue)
+        draw.bright.add(my.bright)
+
+## Every clone shows the drawing with its own number.
+when bc "notes: show":
+    if my.id > 0:
+        show_drawing()
+
+proc show_drawing "show drawing number my.id"() warp:
+    ## The long notes are the first draw.holds drawings, the arrows come after them.
+    my.item = my.id
+    my.last_item = draw.holds
+    if my.kind == "arrow":
+        my.item = my.id + draw.holds
+        my.last_item = len(draw.x)
+    if my.item > my.last_item:
+        hide
+    else:
+        costume draw.costume[my.item]
+        setsize draw.size[my.item]
+        point draw.angle[my.item]
+        goto draw.x[my.item], draw.y[my.item]
+        effect ghost draw.ghost[my.item]
+        effect color draw.hue[my.item]
+        effect brightness draw.bright[my.item]
+        ## Scratch pushes sprites back onto the stage when they leave it. Hide those instead of showing them at the edge.
+        if abs(ypos() - draw.y[my.item]) > 1 or abs(xpos() - draw.x[my.item]) > 1:
+            hide
+        else:
+            show
+
+when bc "state: leave":
+    if my.id > 0:
+        delclone
+    my.pool = 0
+    my.hold_pool = 0
+    hide
+
+when bc "layer 09 long notes":
+    if my.kind == "hold":
+        raise(my.id, 14)
+
+when bc "layer 11 notes":
+    if my.kind == "arrow":
+        raise(my.id, 8)

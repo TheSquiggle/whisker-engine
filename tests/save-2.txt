@@ -1,0 +1,12 @@
+run 1.2
+tap enter 0.6
+tap enter 2.2
+list options.value
+list scores.key
+list scores.best
+list scores.accuracy
+tap enter 2.0
+tap right_arrow 0.25
+tap enter 2.2
+tap down_arrow 0.6
+shot fp.png

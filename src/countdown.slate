@@ -1,0 +1,36 @@
+section "COUNTDOWN" "Three, two, one, go! countdown.step is 1, 2, 3, 4."
+local my.start = -9
+local my.t = 0
+local my.look = ""
+llist my.looks = ["", "ready", "set", "go"]
+
+when bc "countdown: tick":
+    sfx.name = join("intro ", countdown.step)
+    bc "sfx: play"
+    my.start = engine.clock
+    my.look = my.looks[countdown.step]
+
+when bc "frame: draw":
+    if (game.state == "play" or game.state == "pause") and strlen(my.look) > 0 and engine.clock - my.start < song.beat_ms / 1000 / song.rate:
+        draw_word()
+    else:
+        hide
+
+## The word stands still and fades away within one beat.
+proc draw_word "draw the word"() warp:
+    my.t = (engine.clock - my.start) * 1000 / song.beat_ms * song.rate
+    costume my.look
+    setsize 100 * hud.scale * art.size
+    goto 0, 0
+    if my.t < 0.5:
+        effect ghost 400 * my.t * my.t * my.t
+    else:
+        effect ghost 100 - 400 * (1 - my.t) * (1 - my.t) * (1 - my.t)
+    show
+
+when bc "state: leave":
+    hide
+    my.look = ""
+
+when bc "layer 12 popups":
+    front

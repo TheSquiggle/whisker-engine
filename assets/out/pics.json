@@ -1,0 +1,164 @@
+[
+{
+"name": "pic story",
+"file": "Menu/pic_story.svg",
+"cx": 65.8,
+"cy": 62.0
+},
+{
+"name": "pic freeplay",
+"file": "Menu/pic_freeplay.svg",
+"cx": 58.22,
+"cy": 57.05
+},
+{
+"name": "pic marathon",
+"file": "Menu/pic_marathon.svg",
+"cx": 56.12,
+"cy": 53.38
+},
+{
+"name": "pic endless",
+"file": "Menu/pic_endless.svg",
+"cx": 57.88,
+"cy": 57.88
+},
+{
+"name": "pic survival",
+"file": "Menu/pic_survival.svg",
+"cx": 51.92,
+"cy": 50.47
+},
+{
+"name": "pic modifiers",
+"file": "Menu/pic_modifiers.svg",
+"cx": 60.75,
+"cy": 48.12
+},
+{
+"name": "pic characters",
+"file": "Menu/pic_characters.svg",
+"cx": 35.72,
+"cy": 66.0
+},
+{
+"name": "pic charts",
+"file": "Menu/pic_charts.svg",
+"cx": 48.35,
+"cy": 56.22
+},
+{
+"name": "pic stages",
+"file": "Menu/pic_stages.svg",
+"cx": 65.75,
+"cy": 58.12
+},
+{
+"name": "pic modcharts",
+"file": "Menu/pic_modcharts.svg",
+"cx": 64.5,
+"cy": 47.12
+},
+{
+"name": "pic weeks",
+"file": "Menu/pic_weeks.svg",
+"cx": 62.75,
+"cy": 57.0
+},
+{
+"name": "pic songs",
+"file": "Menu/pic_songs.svg",
+"cx": 54.25,
+"cy": 54.62
+},
+{
+"name": "icon play",
+"file": "Menu/icon_play.svg",
+"cx": 17.75,
+"cy": 11.88
+},
+{
+"name": "icon options",
+"file": "Menu/icon_options.svg",
+"cx": 20.88,
+"cy": 19.38
+},
+{
+"name": "icon credits",
+"file": "Menu/icon_credits.svg",
+"cx": 16.88,
+"cy": 15.12
+},
+{
+"name": "mod rate",
+"file": "Menu/mod_rate.svg",
+"cx": 32.62,
+"cy": 18.0
+},
+{
+"name": "mod side",
+"file": "Menu/mod_side.svg",
+"cx": 28.88,
+"cy": 15.5
+},
+{
+"name": "mod mirror",
+"file": "Menu/mod_mirror.svg",
+"cx": 31.62,
+"cy": 18.0
+},
+{
+"name": "mod shuffle",
+"file": "Menu/mod_shuffle.svg",
+"cx": 34.0,
+"cy": 17.75
+},
+{
+"name": "mod hidden",
+"file": "Menu/mod_hidden.svg",
+"cx": 32.0,
+"cy": 13.88
+},
+{
+"name": "mod drunk",
+"file": "Menu/mod_drunk.svg",
+"cx": 33.62,
+"cy": 17.88
+},
+{
+"name": "mod tornado",
+"file": "Menu/mod_tornado.svg",
+"cx": 28.25,
+"cy": 22.25
+},
+{
+"name": "mod mini",
+"file": "Menu/mod_mini.svg",
+"cx": 27.5,
+"cy": 18.0
+},
+{
+"name": "mod drain",
+"file": "Menu/mod_drain.svg",
+"cx": 18.38,
+"cy": 13.12
+},
+{
+"name": "mod sudden",
+"file": "Menu/mod_sudden.svg",
+"cx": 24.85,
+"cy": 23.6
+},
+{
+"name": "mod practice",
+"file": "Menu/mod_practice.svg",
+"cx": 16.12,
+"cy": 14.5
+},
+{
+"name": "mod botplay",
+"file": "Menu/mod_botplay.svg",
+"cx": 26.12,
+"cy": 12.38
+}
+]

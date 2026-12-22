@@ -1,0 +1,394 @@
+section "1. STAGE EDITOR" "Put the pictures and the characters of a stage in their places. Everything is written into the lists of the stage sprite."
+local my.i = 0
+local my.k = 0
+local my.field = 1
+local my.step = 5
+local my.zoom = 0.6
+local my.look = 0
+local my.keys = 1
+local my.drag = 0
+local my.mx = 0
+local my.my = 0
+local my.top = 0
+local my.rows = 0
+local my.y = 0
+local my.word = ""
+local my.style = ""
+local my.saved = -9
+local my.goal_x = 0
+local my.goal_y = 0
+llist my.who = ["player", "opponent", "girlfriend", "camera"]
+llist my.steps = [1, 5, 20, 0.5]
+llist my.layers = ["back", "middle", "front"]
+
+when bc "mods: setup":
+    editors.ready.add("stage editor")
+
+## edit.row is the chosen thing: 1 to 3 = the characters, 4 = the zoom of the camera, 5 and more = the pictures.
+when bc "state: enter":
+    if game.state == "stage editor":
+        if not has(stages.id, stage.id):
+            stage.id = stages.id[1]
+        edit.row = 1
+        my.field = 1
+        my.look = 0
+        my.drag = 0
+        my.zoom = 0.6
+        edit.zoom = 0.6
+        find_cast()
+        bcw "stage: load"
+        bcw "stage: list costumes"
+        bcw "song: make characters"
+
+## The characters of a song that is played on this stage. A song with somebody on the speakers is the best one.
+proc find_cast "choose the characters"() warp:
+    my.k = 1
+    my.i = 1
+    repeat len(songs.id):
+        if strlen(songs.girlfriend[my.i]) > 0:
+            if songs.stage[my.i] == stage.id or songs.girlfriend[my.k] == "":
+                my.k = my.i
+        my.i += 1
+    role.id[1] = songs.player[my.k]
+    role.id[2] = songs.opponent[my.k]
+    role.id[3] = songs.girlfriend[my.k]
+    my.i = 1
+    repeat 3:
+        role.scale[my.i] = 1
+        my.i += 1
+
+when bc "frame: draw":
+    if game.state == "stage editor" and my.id == 0:
+        ## The lights of the stage swing to the menu music.
+        song.beat = menu.beat
+        if game.locked == 0:
+            read_keys()
+            use_mouse()
+        edit.part = edit.row - 4
+        if my.look > 0:
+            edit.part = 0
+        place_camera()
+        clear_drawing()
+        if my.look == 0:
+            draw_marks()
+            draw_panel()
+        show_drawing()
+
+when bc "state: leave":
+    edit.part = 0
+
+section "2. KEYS AND MOUSE" ""
+
+proc read_keys "keys of the stage editor"() warp:
+    if has(input.tapped, "space"):
+        ## Space shows the stage like in a song: first the camera looks at the player, then at the opponent, then back to work.
+        my.look = (my.look + 1) % 3
+    if my.look == 0:
+        choose_thing()
+        change_things()
+        if has(input.tapped, "left arrow"):
+            change(-1, 0)
+        if has(input.tapped, "right arrow"):
+            change(1, 0)
+        if has(input.tapped, "up arrow"):
+            change(0, 1)
+        if has(input.tapped, "down arrow"):
+            change(0, -1)
+    if has(input.tapped, "enter"):
+        save_stage()
+    if has(input.tapped, "q"):
+        other_stage(-1)
+    if has(input.tapped, "e"):
+        other_stage(1)
+    if ui.back == 1:
+        save_stage()
+        game.next = "editors"
+        bc "state: change"
+
+proc choose_thing "choose what to change"() warp:
+    if has(input.tapped, "w"):
+        choose((edit.row - 2) % (len(part.name) + 4) + 1)
+    if has(input.tapped, "s"):
+        choose(edit.row % (len(part.name) + 4) + 1)
+    count_fields()
+    if has(input.tapped, "a"):
+        my.field = (my.field - 2) % my.k + 1
+    if has(input.tapped, "d"):
+        my.field = my.field % my.k + 1
+    if has(input.tapped, "t"):
+        my.step = my.steps[find(my.steps, my.step) % 4 + 1]
+    if has(input.tapped, "h"):
+        my.keys = 1 - my.keys
+    if has(input.tapped, "3") and my.zoom > 0.2:
+        my.zoom = round(my.zoom * 10 - 1) / 10
+    if has(input.tapped, "4") and my.zoom < 2:
+        my.zoom = round(my.zoom * 10 + 1) / 10
+
+proc choose "choose thing number %s"(n) warp:
+    edit.row = $n
+    count_fields()
+    if my.field > my.k:
+        my.field = 1
+
+## Characters have a place and a camera, the camera has a zoom, pictures have eight values.
+proc count_fields "how many values does the chosen thing have?"() warp:
+    my.k = 8
+    if edit.row < 5:
+        my.k = 1
+    if edit.row < 4:
+        my.k = 2
+
+proc change_things "add, copy, delete and sort pictures"() warp:
+    if has(input.tapped, "v") and len(part.name) < 60:
+        add_picture()
+    if edit.row > 4:
+        if has(input.tapped, "c") and len(part.name) < 60:
+            copy_picture(edit.row - 4, edit.row - 3)
+            edit.row += 1
+            part.x[edit.row - 4] = part.x[edit.row - 4] + 20
+            sort_pictures()
+        if has(input.tapped, "u") and edit.row > 5:
+            copy_picture(edit.row - 4, edit.row - 5)
+            delete_picture(edit.row - 3)
+            edit.row -= 1
+            sort_pictures()
+        if has(input.tapped, "j") and edit.row < len(part.name) + 4:
+            copy_picture(edit.row - 4, edit.row - 2)
+            delete_picture(edit.row - 4)
+            edit.row += 1
+            sort_pictures()
+        if has(input.tapped, "b"):
+            delete_picture(edit.row - 4)
+            choose(edit.row - 1)
+            sort_pictures()
+
+## A new picture lands in front of the chosen one. Its costume is changed with the last value, "picture".
+proc add_picture "add a picture"() warp:
+    my.i = len(part.name) + 1
+    if edit.row > 4:
+        my.i = edit.row - 3
+    ## Take a costume that is not used yet, if there is one.
+    my.word = edit.names[1]
+    my.k = len(edit.names)
+    repeat len(edit.names):
+        if not has(part.name, edit.names[my.k]):
+            my.word = edit.names[my.k]
+        my.k -= 1
+    part.name.ins(my.i, my.word)
+    part.x.ins(my.i, 0)
+    part.y.ins(my.i, 0)
+    part.scroll.ins(my.i, 1)
+    part.size.ins(my.i, 100)
+    part.layer.ins(my.i, "back")
+    part.swing.ins(my.i, 0)
+    part.pulse.ins(my.i, 0)
+    part.hue.ins(my.i, 0)
+    edit.row = my.i + 4
+    my.field = 1
+    sort_pictures()
+
+proc copy_picture "copy picture %s to place %s"(from, to) warp:
+    part.name.ins($to, part.name[$from])
+    part.x.ins($to, part.x[$from])
+    part.y.ins($to, part.y[$from])
+    part.scroll.ins($to, part.scroll[$from])
+    part.size.ins($to, part.size[$from])
+    part.layer.ins($to, part.layer[$from])
+    part.swing.ins($to, part.swing[$from])
+    part.pulse.ins($to, part.pulse[$from])
+    part.hue.ins($to, part.hue[$from])
+
+proc delete_picture "delete picture %s"(n) warp:
+    part.name.del($n)
+    part.x.del($n)
+    part.y.del($n)
+    part.scroll.del($n)
+    part.size.del($n)
+    part.layer.del($n)
+    part.swing.del($n)
+    part.pulse.del($n)
+    part.hue.del($n)
+
+proc sort_pictures "make missing clones and sort the layers"() warp:
+    bc "stage: more pictures"
+    bc "layers: arrange"
+
+## x and y are -1, 0 or 1. Places move by my.step, everything else has its own step.
+proc change "change the chosen value by x: %s y: %s"(x, y) warp:
+    if my.field == 1 and not edit.row == 4 or edit.row < 4:
+        move($x * my.step, $y * my.step)
+    elif edit.row == 4:
+        stage.zoom = round((stage.zoom + ($x + $y) * 0.05) * 100) / 100
+        if stage.zoom < 0.2:
+            stage.zoom = 0.2
+    else:
+        change_picture(edit.row - 4, $x + $y)
+
+proc change_picture "change picture %s by %s"(n, by) warp:
+    if my.field == 2:
+        part.size[$n] = round((part.size[$n] + $by * my.step) * 100) / 100
+        if part.size[$n] < 1:
+            part.size[$n] = 1
+    if my.field == 3:
+        part.scroll[$n] = round((part.scroll[$n] + $by * 0.05) * 100) / 100
+    if my.field == 4:
+        part.layer[$n] = my.layers[(find(my.layers, part.layer[$n]) - 1 + $by) % 3 + 1]
+        bc "layers: arrange"
+    if my.field == 5:
+        part.swing[$n] = part.swing[$n] + $by
+    if my.field == 6:
+        part.pulse[$n] = part.pulse[$n] + $by * 5
+        if part.pulse[$n] < 0:
+            part.pulse[$n] = 0
+        if part.pulse[$n] > 100:
+            part.pulse[$n] = 100
+    if my.field == 7:
+        part.hue[$n] = (part.hue[$n] + $by * 5) % 200
+    if my.field == 8:
+        part.name[$n] = edit.names[(find(edit.names, part.name[$n]) - 1 + $by) % len(edit.names) + 1]
+
+proc move "move the chosen thing by x: %s y: %s"(x, y) warp:
+    if edit.row < 4:
+        if my.field == 1:
+            role.x[edit.row] = round((role.x[edit.row] + $x) * 10) / 10
+            role.y[edit.row] = round((role.y[edit.row] + $y) * 10) / 10
+        else:
+            role.cam_x[edit.row] = round((role.cam_x[edit.row] + $x) * 10) / 10
+            role.cam_y[edit.row] = round((role.cam_y[edit.row] + $y) * 10) / 10
+            role.focus_x[edit.row] = role.focus_x[edit.row] + $x
+            role.focus_y[edit.row] = role.focus_y[edit.row] + $y
+    elif edit.row > 4:
+        part.x[edit.row - 4] = round((part.x[edit.row - 4] + $x) * 10) / 10
+        part.y[edit.row - 4] = round((part.y[edit.row - 4] + $y) * 10) / 10
+
+## Click a line of the panel to choose it. Pull anywhere else to move the chosen thing.
+proc use_mouse "the mouse in the stage editor"() warp:
+    if my.look == 0:
+        if ui.click == 1 and ui.mouse_x < -110:
+            my.i = round((screen.top - 34 - ui.mouse_y) / 12) + 1
+            if my.i > 0 and my.i <= my.rows and my.i + my.top <= len(part.name) + 4:
+                choose(my.i + my.top)
+            my.i = round((screen.top - 46 - my.rows * 12 - ui.mouse_y) / 12) + 1
+            count_fields()
+            if my.i > 0 and my.i <= my.k:
+                my.field = my.i
+        if mousedown() and (my.drag == 1 or ui.mouse_x > -110):
+            if my.drag == 1:
+                move((ui.mouse_x - my.mx) / edit.zoom, (ui.mouse_y - my.my) / edit.zoom)
+            my.drag = 1
+            my.mx = ui.mouse_x
+            my.my = ui.mouse_y
+        else:
+            my.drag = 0
+
+proc save_stage "write everything into the stage sprite"() warp:
+    edit.save_id = stage.id
+    bc "stage: save"
+    my.saved = ui.clock
+
+proc other_stage "open the stage %s places further"(by) warp:
+    if len(stages.id) > 1:
+        save_stage()
+        stage.id = stages.id[(find(stages.id, stage.id) - 1 + $by) % len(stages.id) + 1]
+        ## The screen closes and opens again, so everything of the old stage is cleaned up.
+        game.next = "stage editor"
+        bc "state: change"
+
+section "3. DRAWING" ""
+
+## While you work, the stage is small and a little to the right, next to the panel. For Space it is as big as in a song.
+proc place_camera "place the camera"() warp:
+    my.goal_x = -62 / my.zoom
+    my.goal_y = 0
+    my.k = my.zoom
+    if my.look > 0:
+        my.goal_x = role.x[my.look] + role.focus_x[my.look]
+        my.goal_y = role.y[my.look] + role.focus_y[my.look]
+        my.k = stage.zoom
+    if screen.age < 0.05:
+        cam.x = my.goal_x
+        cam.y = my.goal_y
+    if my.drag == 0:
+        cam.x += (my.goal_x - cam.x) * ease.mid
+        cam.y += (my.goal_y - cam.y) * ease.mid
+        edit.zoom += (my.k - edit.zoom) * ease.mid
+
+proc mark "mark the place x: %s y: %s with %s size %s"(x, y, name, size) warp:
+    draw($name, ($x - cam.x) * edit.zoom, ($y - cam.y) * edit.zoom, $size, 0, 0)
+
+## The corners show how much of the stage is on the screen when the camera looks at a character.
+proc draw_marks "draw the cross and the corners of the screen"() warp:
+    my.i = edit.row
+    if my.i > 3:
+        my.i = 2
+    if role.id[my.i] == "":
+        my.i = 1
+    my.goal_x = role.x[my.i] + role.focus_x[my.i]
+    my.goal_y = role.y[my.i] + role.focus_y[my.i]
+    mark(my.goal_x - 240 / stage.zoom, my.goal_y + screen.top / stage.zoom, "corner 1", 100)
+    mark(my.goal_x + 240 / stage.zoom, my.goal_y + screen.top / stage.zoom, "corner 2", 100)
+    mark(my.goal_x + 240 / stage.zoom, my.goal_y - screen.top / stage.zoom, "corner 3", 100)
+    mark(my.goal_x - 240 / stage.zoom, my.goal_y - screen.top / stage.zoom, "corner 4", 100)
+    if edit.row < 4:
+        if my.field == 1:
+            mark(role.x[edit.row], role.y[edit.row], "cross", 100)
+        else:
+            mark(my.goal_x, my.goal_y, "cross", 100)
+    elif edit.row > 4:
+        mark(part.x[edit.row - 4], part.y[edit.row - 4], "cross", 100)
+
+proc draw_panel "draw the panel on the left and the keys on the right"() warp:
+    draw("panel", -240, 0, 100, 0, 0)
+    if my.keys == 1:
+        draw("help", 142, screen.top - 4, 76, 0, 0)
+    write(stage.id, -234, screen.top - 14, 70, "left", "bold")
+    ## The list scrolls so that the chosen line stays visible. A wide screen has room for fewer lines.
+    my.rows = floor((screen.top * 2 - 164) / 12)
+    if edit.row > my.top + my.rows:
+        my.top = edit.row - my.rows
+    if edit.row <= my.top:
+        my.top = edit.row - 1
+    my.y = screen.top - 34
+    my.i = my.top + 1
+    repeat my.rows:
+        if my.i <= len(part.name) + 4:
+            my.style = "white"
+            if my.i == edit.row:
+                my.style = "yellow"
+            if my.i < 5:
+                write(my.who[my.i], -234, my.y, 38, "left", my.style)
+            else:
+                write(part.name[my.i - 4], -226, my.y, 38, "left", my.style)
+        my.y -= 12
+        my.i += 1
+    ## The names of the values are a picture, only the numbers are written.
+    my.y -= 12
+    my.i = 1
+    if edit.row < 4:
+        draw("values 1", -240, my.y + 6, 100, 0, 0)
+        value(join(role.x[edit.row], ", ", role.y[edit.row]))
+        value(join(role.cam_x[edit.row], ", ", role.cam_y[edit.row]))
+    elif edit.row == 4:
+        draw("values 2", -240, my.y + 6, 100, 0, 0)
+        value(stage.zoom)
+    else:
+        draw("values 3", -240, my.y + 6, 100, 0, 0)
+        value(join(part.x[edit.row - 4], ", ", part.y[edit.row - 4]))
+        value(part.size[edit.row - 4])
+        value(part.scroll[edit.row - 4])
+        value(part.layer[edit.row - 4])
+        value(part.swing[edit.row - 4])
+        value(part.pulse[edit.row - 4])
+        value(part.hue[edit.row - 4])
+        value(part.name[edit.row - 4])
+    write(join("step ", my.step), -234, 10 - screen.top, 38, "left", "white")
+    if ui.clock - my.saved < 2:
+        write("Saved", -116, 10 - screen.top, 38, "right", "green")
+
+proc value "next value: %s"(words) warp:
+    my.style = "white"
+    if my.i == my.field:
+        my.style = "yellow"
+    write($words, -116, my.y, 38, "right", my.style)
+    my.y -= 12
+    my.i += 1

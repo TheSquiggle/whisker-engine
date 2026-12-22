@@ -1,0 +1,254 @@
+section "FREEPLAY" "A list of all songs, sorted by week. New song sprites show up here by themselves. Marathon and Endless use the same list."
+local my.i = 0
+local my.j = 0
+local my.k = 0
+local my.y = 0
+local my.x = 0
+local my.low = 0
+local my.shown = 1
+local my.edge = 0
+local my.preview_at = 0
+local my.score = 0
+local my.count = 0
+local my.chosen = 0
+local my.hop = -9
+local my.moved = -9
+local my.word = ""
+local my.title = ""
+llist my.list
+## long names are written smaller
+llist my.size
+llist my.shift = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+when bc "state: enter":
+    if game.state == "freeplay":
+        back.look = "color"
+        back.prop = "disc"
+        my.chosen = 0
+        collect_songs()
+        if menu.song > len(my.list):
+            menu.song = 1
+        my.shown = menu.song + 2
+        place_character(2, "", 0, 0, 1)
+        place_character(3, "", 0, 0, 1)
+        choose_song()
+        back.shown = back.hue
+
+when bc "frame: draw":
+    if game.state == "freeplay" and len(my.list) > 0:
+        control()
+        draw_list()
+        draw_right_side()
+
+## First the songs of every week, then the songs that no week mentions.
+proc collect_songs "collect all songs"() warp:
+    my.list.clear()
+    my.size.clear()
+    my.k = 1
+    repeat len(weeks.id):
+        split(weeks.songs[my.k])
+        my.i = 1
+        repeat len(tool.words):
+            my.j = find(songs.id, tool.words[my.i])
+            if my.j > 0 and not has(my.list, my.j):
+                add_to_list(my.j)
+            my.i += 1
+        my.k += 1
+    my.i = 1
+    repeat len(songs.id):
+        if not has(my.list, my.i):
+            add_to_list(my.i)
+        my.i += 1
+
+proc add_to_list "add song number %s to the list"(song) warp:
+    my.list.add($song)
+    measure_bold(songs.name[$song])
+    if tool.w > 235:
+        my.size.add(16000 / tool.w)
+    else:
+        my.size.add(68)
+
+proc choose_song "show everything about the chosen song"() warp:
+    my.k = my.list[menu.song]
+    split(songs.difficulties[my.k])
+    if menu.level > len(tool.words):
+        menu.level = len(tool.words)
+    menu.difficulty = tool.words[menu.level]
+    my.word = join(songs.id[my.k], " ", menu.level)
+    if game.mode == "endless":
+        my.word = join("endless ", my.word)
+    my.score = find(scores.key, my.word)
+    ## Every song has its own color.
+    back.hue = songs.color[my.k]
+    back.move = menu.song * 10
+    ## The opponent of the song dances on the right.
+    if not role.id[1] == songs.opponent[my.k]:
+        place_character(1, songs.opponent[my.k], 148, 34 - screen.top, 1)
+        my.hop = ui.clock
+        bc "song: make characters"
+    ## Wait a moment before playing the preview, so scrolling fast stays quiet.
+    my.preview_at = engine.last_timer + 0.6
+
+proc control "keys and mouse of the freeplay menu"() warp:
+    if my.chosen == 0:
+        if ui.up == 1 or ui.down == 1:
+            menu.song = (menu.song - 1 + ui.down - ui.up) % len(my.list) + 1
+            choose_song()
+            sound("scroll")
+        if ui.left == 1 or ui.click == 1 and ui.mouse_x > 40 and ui.mouse_x < 145 and abs(ui.mouse_y - my.low) < 20:
+            choose_level(-1)
+        if ui.right == 1 or ui.click == 1 and ui.mouse_x >= 145 and abs(ui.mouse_y - my.low) < 20:
+            choose_level(1)
+        if ui.back == 1:
+            sound("cancel")
+            open("play menu")
+        ## A click on a song in the list chooses it. A click on the chosen song starts it.
+        if ui.click == 1 and ui.mouse_x < 30:
+            my.i = menu.song - round((ui.mouse_y - 4) / 40)
+            if my.i == menu.song:
+                if game.mode == "marathon":
+                    switch_song()
+                else:
+                    ui.accept = 1
+            elif my.i > 0 and my.i <= len(my.list):
+                menu.song = my.i
+                choose_song()
+                sound("scroll")
+        if game.mode == "marathon" and has(input.tapped, "space"):
+            switch_song()
+        elif ui.accept == 1:
+            sound("confirm")
+            my.chosen = ui.clock
+            character_plays(1, "hey")
+        if has(input.tapped, "m") and game.locked == 0:
+            options.back_to = "freeplay"
+            open("modifiers")
+    elif ui.clock - my.chosen > 0.55 and game.locked == 0:
+        start_song()
+    if engine.last_timer > my.preview_at and my.preview_at > 0 and game.locked == 0 and my.chosen == 0:
+        my.preview_at = 0
+        bc "music: preview"
+
+proc choose_level "difficulty %s"(step) warp:
+    split(songs.difficulties[my.k])
+    menu.level = (menu.level - 1 + $step) % len(tool.words) + 1
+    my.moved = ui.clock
+    choose_song()
+    sound("scroll")
+
+## Marathon: adds the song to the list, or takes it out again.
+proc switch_song "add or remove this song"() warp:
+    my.i = find(marathon.songs, songs.id[my.k])
+    if my.i > 0:
+        marathon.songs.del(my.i)
+        sound("cancel")
+    else:
+        marathon.songs.add(songs.id[my.k])
+        sound("confirm")
+
+proc start_song "start"() warp:
+    song.level = menu.level
+    song.id = songs.id[my.k]
+    if game.mode == "marathon":
+        if len(marathon.songs) == 0:
+            marathon.songs.add(song.id)
+        run.queue = ""
+        my.i = 1
+        repeat len(marathon.songs):
+            run.queue = join(run.queue, marathon.songs[my.i], " ")
+            my.i += 1
+        song.id = marathon.songs[1]
+    bc "run: reset"
+    open("play")
+
+when bc "music: preview":
+    stopsounds
+    preview.id = songs.id[my.list[menu.song]]
+    preview.bpm = songs.bpm[my.list[menu.song]]
+    preview.start = timer()
+    bc "song: preview"
+
+proc draw_list "draw the song list"() warp:
+    my.shown += (menu.song - my.shown) * ease.mid
+    my.count = 0
+    my.i = 1
+    repeat len(my.list):
+        my.y = (my.shown - my.i) * 40 + 4
+        ## Entries fade away before they reach the strips.
+        my.edge = (abs(my.y) + 58 - screen.top) * 5
+        if my.edge < 0:
+            my.edge = 0
+        if my.edge < 100:
+            draw_song(my.i, my.list[my.i])
+        my.i += 1
+
+proc draw_song "draw entry %s, song number %s"(n, song) warp:
+    my.x = 0
+    if $n == menu.song:
+        my.x = 1
+    if $n < 21:
+        my.shift[$n] = my.shift[$n] + (my.x - my.shift[$n]) * ease.fast
+        my.x = my.shift[$n]
+    slide(1 + abs($n - menu.song))
+    my.x = 16 * my.x - 122 - 0.0011 * my.y * my.y - 320 * ui.slide
+    if my.chosen > 0 and not $n == menu.song:
+        my.x -= (ui.clock - my.chosen) * (ui.clock - my.chosen) * 1500
+    draw.fade = my.edge
+    if $n == menu.song:
+        if my.chosen > 0 and opt.flashing == 1 and floor(ui.clock * 14) % 2 == 0:
+            draw.fade = 45
+        paint_chosen("capsule on", my.x, my.y, 92 + 2 * menu.pulse, songs.color[$song])
+        draw.fade = my.edge
+        show_icon(1, songs.opponent[$song], my.x - 96, my.y + 2, 74 + 10 * menu.pulse)
+    else:
+        paint("capsule", my.x, my.y, 88, 0, 0)
+        show_icon(1, songs.opponent[$song], my.x - 94, my.y + 1, 60)
+    write(songs.name[$song], my.x - 72, my.y, my.size[$n], "left", "bold")
+    if game.mode == "marathon":
+        my.j = find(marathon.songs, songs.id[$song])
+        if my.j > 0:
+            paint("badge", my.x + 96, my.y, 100 + 14 * menu.pulse, 0, 72)
+            write(my.j, my.x + 96, my.y, 62, "center", "bold")
+    draw.fade = 0
+
+proc draw_right_side "difficulty, score and help"() warp:
+    slide(3)
+    my.low = 46 - screen.top
+    ## The record spins behind the character. It belongs to the background sprite.
+    back.prop_x = 146 + 300 * ui.slide
+    back.prop_y = 6
+    back.prop_size = 122 + 6 * menu.pulse
+    role.x[1] = 148 + 300 * ui.slide
+    role.scale[1] = 1.02
+    if screen.wide == 1:
+        role.scale[1] = 0.72
+    role.y[1] = 44 - screen.top + 30 * exp(-9 * (ui.clock - my.hop)) * abs(cos((ui.clock - my.hop) * 700))
+    paint("tab", 148 + 300 * ui.slide, my.low, 132, 0, 0)
+    ## The three difficulties of the base game are drawn, all others are written. They drop into their place when they change.
+    my.i = (ui.clock - my.moved) / 0.08
+    if my.i > 1:
+        my.i = 1
+    draw.fade = 100 - my.i * 100
+    if has(story.levels, menu.difficulty):
+        paint(join("level ", menu.difficulty), 148 + 300 * ui.slide, my.low + 6 - 6 * my.i, 88 + 3 * menu.pulse, 0, 0)
+    else:
+        write(menu.difficulty, 146 + 300 * ui.slide, my.low + 6 - 6 * my.i, 70 + 4 * menu.pulse, "center", "bold")
+    draw.fade = 0
+    paint("pointer", 226 + 300 * ui.slide, my.low, 84 + 14 * menu.pulse, 0, back.shown)
+    paint("pointer", 70 + 300 * ui.slide, my.low, 84 + 14 * menu.pulse, 180, back.shown)
+    my.word = "No score yet"
+    if my.score > 0:
+        my.word = join("Best ", scores.best[my.score], join("   ", scores.accuracy[my.score], "%   ", scores.rank[my.score]))
+    my.title = join(songs.artist[my.k], "    ", songs.bpm[my.k], " BPM    Enter: play    M: modifiers    X: back")
+    if game.mode == "marathon":
+        strips("MARATHON", my.word, join("Space: add or remove    Enter: play ", len(marathon.songs), " songs    M: modifiers    X: back"), back.shown)
+    elif game.mode == "endless":
+        strips("ENDLESS", my.word, my.title, back.shown)
+    else:
+        strips("FREEPLAY", my.word, my.title, back.shown)
+
+when bc "state: leave":
+    if not preview.id == "":
+        preview.id = ""
+        stopsounds
+        bc "music: stop"

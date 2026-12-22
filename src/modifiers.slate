@@ -1,0 +1,120 @@
+section "MODIFIERS" "Tiles you switch on and off. The harder it gets, the more points you get."
+local my.i = 0
+local my.k = 0
+local my.x = 0
+local my.y = 0
+local my.row = 1
+local my.size = 0
+local my.edit = 0
+local my.shown_x = 0
+local my.shown_y = 0
+llist my.pop = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+# Every tile: the key of the option, its picture ("mod ..." in the sprite "Engine//Paint") and its color. The options themselves are in the sprite "Menus//Options".
+llist tiles.key = ["rate", "side", "mirror", "shuffle", "hidden", "drunk", "tornado", "mini", "drain", "sudden_death", "practice", "botplay"]
+llist tiles.icon = ["rate", "side", "mirror", "shuffle", "hidden", "drunk", "tornado", "mini", "drain", "sudden", "practice", "botplay"]
+llist tiles.hue = [104, 184, 122, 150, 130, 72, 90, 27, 0, 190, 60, 110]
+
+when bc "state: enter":
+    if game.state == "modifiers":
+        back.look = "color"
+        back.hue = tiles.hue[my.row]
+        my.edit = 0
+
+when bc "frame: draw":
+    if game.state == "modifiers":
+        control()
+        draw_tiles()
+
+proc control "keys and mouse of the modifiers"() warp:
+    my.k = find(options.key, tiles.key[my.row])
+    if my.edit == 1:
+        ## The song speed: left and right change the number.
+        if ui.left == 1 or ui.right == 1:
+            set_number(options.value[my.k] + (ui.right - ui.left) * options.step[my.k])
+        if ui.accept == 1 or ui.back == 1 or ui.up == 1 or ui.down == 1:
+            my.edit = 0
+            sound("scroll")
+    else:
+        if ui.left == 1 or ui.right == 1:
+            choose((my.row - 1 + ui.right - ui.left) % 12 + 1)
+        if ui.up == 1 or ui.down == 1:
+            choose((my.row - 1 + 4 * (ui.down - ui.up)) % 12 + 1)
+        if ui.back == 1:
+            sound("cancel")
+            open(options.back_to)
+        if abs(ui.mouse_x) < 226 and abs(ui.mouse_y + 4) < 88:
+            my.i = 1 + floor((ui.mouse_x + 226) / 113) + 4 * floor((84 - ui.mouse_y) / 59)
+            if ui.mouse_moved == 1 and not my.i == my.row:
+                choose(my.i)
+            if ui.click == 1 and my.i == my.row:
+                ui.accept = 1
+        if ui.accept == 1:
+            my.k = find(options.key, tiles.key[my.row])
+            my.pop[my.row] = 1
+            if options.kind[my.k] == "number":
+                my.edit = 1
+                sound("scroll")
+            else:
+                options.value[my.k] = 1 - options.value[my.k]
+                bc "options: apply"
+                if options.value[my.k] == 1:
+                    sound("confirm")
+                else:
+                    sound("cancel")
+
+proc choose "choose tile %s"(n) warp:
+    my.row = $n
+    back.hue = tiles.hue[my.row]
+    back.move = my.row * 4
+    sound("scroll")
+
+proc set_number "set the number to %s"(value) warp:
+    options.value[my.k] = round($value * 100) / 100
+    if options.value[my.k] > options.max[my.k]:
+        options.value[my.k] = options.max[my.k]
+    if options.value[my.k] < options.min[my.k]:
+        options.value[my.k] = options.min[my.k]
+    my.pop[my.row] = 0.5
+    sound("scroll")
+    bc "options: apply"
+
+proc draw_tiles "draw the tiles"() warp:
+    my.i = 1
+    repeat 12:
+        draw_tile(my.i)
+        my.i += 1
+    ## The white frame glides to the chosen tile.
+    slide(5)
+    my.shown_x += ((my.row - 1) % 4 - my.shown_x) * ease.fast
+    my.shown_y += (floor((my.row - 1) / 4) - my.shown_y) * ease.fast
+    paint_chosen("tile edge", -169.5 + 113 * my.shown_x, 55 - 59 * my.shown_y - 260 * ui.slide, 100 + 4 * menu.pulse, 0)
+    if my.edit == 1:
+        paint("pointer", -169.5 + 113 * my.shown_x + 60, 55 - 59 * my.shown_y, 80, 0, back.shown)
+        paint("pointer", -169.5 + 113 * my.shown_x - 60, 55 - 59 * my.shown_y, 80, 180, back.shown)
+        strips("MODIFIERS", join("Score x", opt.multiplier), "Left and right: change the speed    Enter: done", back.shown)
+    else:
+        strips("MODIFIERS", join("Score x", opt.multiplier), options.help[find(options.key, tiles.key[my.row])], back.shown)
+
+proc draw_tile "draw tile %s"(n) warp:
+    my.k = find(options.key, tiles.key[$n])
+    slide((($n - 1) % 4 + floor(($n - 1) / 4)) * 0.8)
+    my.x = -169.5 + 113 * (($n - 1) % 4)
+    my.y = 55 - 59 * floor(($n - 1) / 4) - 260 * ui.slide
+    ## A tile jumps when it is switched.
+    my.pop[$n] = my.pop[$n] - my.pop[$n] * ease.mid
+    my.size = 98 * (1 + 0.14 * my.pop[$n])
+    if options.value[my.k] == 0 or tiles.key[$n] == "rate" and options.value[my.k] == 1:
+        paint("tile", my.x, my.y, my.size, 0, 0)
+        draw.fade = 45
+        paint(join("mod ", tiles.icon[$n]), my.x + 1, my.y + 8, 78, 0, 0)
+        draw.fade = 0
+    else:
+        paint_chosen("tile on", my.x, my.y, my.size + 2 * menu.pulse, tiles.hue[$n])
+        paint(join("mod ", tiles.icon[$n]), my.x + 1, my.y + 8, 88 + 10 * menu.pulse, 6 * sin(menu.beat * 180), 0)
+    if tiles.key[$n] == "rate":
+        write(join("Speed ", options.value[my.k]), my.x - 3, my.y - 17.5, 45, "center", "white")
+    else:
+        write(options.name[my.k], my.x - 3, my.y - 17.5, 45, "center", "white")
+
+when flag:
+    my.row = 1

@@ -1,0 +1,70 @@
+section "2. WEEK TOOLBOX" "The same in every week. You do not have to change anything here."
+local my.id = ""
+local my.far = 0
+local my.i = 0
+
+## Adds this week to the engine and reads the list "settings". Every line of it is one word and a value:
+## title = the name, songs = song ids with spaces between them, characters = who dances in the story menu (left middle right, - for nobody),
+## order = small numbers come first, story = no keeps the week out of the story menu.
+proc week "week %s"(id) warp:
+    my.id = $id
+    if has(weeks.id, my.id):
+        my.id = join($id, "-copy")
+    weeks.id.add(my.id)
+    weeks.name.add(my.id)
+    weeks.songs.add("")
+    weeks.props.add("- - -")
+    weeks.order.add(50)
+    weeks.in_story.add("yes")
+    my.i = 1
+    repeat len(settings):
+        split(settings[my.i])
+        rest(2)
+        if my.words[1] == "title":
+            weeks.name[len(weeks.id)] = my.word
+        if my.words[1] == "songs":
+            weeks.songs[len(weeks.id)] = my.word
+        if my.words[1] == "characters":
+            weeks.props[len(weeks.id)] = my.word
+        if my.words[1] == "order":
+            weeks.order[len(weeks.id)] = 0 + my.word
+        if my.words[1] == "story":
+            weeks.in_story[len(weeks.id)] = my.word
+        my.i += 1
+
+## The Week Editor changed something. Save the project afterwards to keep it.
+when bc "week: save":
+    if edit.save_id == my.id:
+        store_week(find(weeks.id, my.id))
+
+proc store_week "write week number %s into the list settings"(n) warp:
+    settings.clear()
+    settings.add(join("title ", weeks.name[$n]))
+    settings.add(join("songs ", weeks.songs[$n]))
+    settings.add(join("characters ", weeks.props[$n]))
+    settings.add(join("order ", weeks.order[$n]))
+    settings.add(join("story ", weeks.in_story[$n]))
+
+## In the story menu every week shows its own costume "title". The chosen one is in the middle.
+when bc "frame: draw":
+    if game.state == "story menu":
+        draw_title()
+    else:
+        hide
+
+proc draw_title "show my title in the story menu"() warp:
+    my.far = find(weeks.id, my.id) - week.shown
+    if weeks.in_story[find(weeks.id, my.id)] == "yes" and abs(my.far) < 0.9:
+        costume "title"
+        setsize (82 + 4 * menu.pulse - abs(my.far) * 40) * ui.scale
+        goto 0, (week.y - my.far * 60) * ui.scale
+        effect ghost abs(my.far) * 110
+        effect brightness 0
+        if week.pop == 1 and opt.flashing == 1 and floor(ui.clock * 14) % 2 == 0:
+            effect brightness 40
+        show
+    else:
+        hide
+
+when bc "layer 14 icons":
+    front

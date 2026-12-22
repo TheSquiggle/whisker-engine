@@ -1,0 +1,10 @@
+const { start } = require('./rig.js'); const G = require('./go.js');
+(async () => { const t = await start('/tmp/b.sb3', { fps: 30, out: '/tmp/pz' }); const st = async m => console.log(m, await t.get('game.state'), 'raw', Math.round(await t.get('song.raw')), 'hp', (+await t.get("play.health")).toFixed(2), 'miss', await t.get('play.misses'), 'seek', JSON.stringify(await t.stats()));
+  await G.toFreeplay(t); await G.play(t, 1, 1); await G.at(t, 6);  await t.shot('1play'); await st('no input');
+  await t.tap('Enter', 0.5); await t.shot('2pause'); await st('pause'); await t.tap('Enter', 0.1); await st('resume at once'); await t.run(1); await st('+1'); 
+  await t.tap('Enter', 12); await st('long pause'); await t.tap('Enter', 1.2); await st('resumed'); await t.shot('3resumed');
+  await t.tap('Enter', 0.4); await t.tap('ArrowDown'); await t.tap('ArrowDown'); await t.tap('Enter', .3); await t.shot('4practice'); await t.tap('ArrowUp'); await t.tap('ArrowUp'); await t.tap('Enter', 1); 
+  await G.at(t, 60); await st('practice at 60 s'); 
+  await t.tap('Enter', 0.4); await t.tap('ArrowDown'); await t.tap('ArrowDown'); await t.tap('Enter', .3); await t.tap('x', 3); await st('practice off'); await t.shot('5dead'); await t.run(3); await t.shot('6dead'); await st('dead'); await t.tap('Enter', 1); await t.shot('7retry'); await t.run(3); await st('retry'); await t.shot('8again');
+  await t.run(3); await t.tap('Enter', 0.4); for (let i = 0; i < 4; i++) await t.tap('ArrowDown'); await t.tap('Enter', 2.5); await st('exit'); await t.shot('9exit');
+  await t.end(); })();

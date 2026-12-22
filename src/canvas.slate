@@ -1,0 +1,56 @@
+section "DRAWING TOOLBOX" "Shows pictures out of the costumes of this sprite, one clone for each. The clones are used again and again."
+local my.id = 0
+local my.pool = 0
+
+proc clear_drawing "start a new drawing"() warp:
+    canvas.costume.clear()
+    canvas.x.clear()
+    canvas.y.clear()
+    canvas.size.clear()
+    canvas.ghost.clear()
+    canvas.bright.clear()
+
+proc draw "draw %s at x: %s y: %s size %s ghost %s brightness %s"(name, x, y, size, ghost, bright) warp:
+    canvas.costume.add($name)
+    canvas.x.add($x)
+    canvas.y.add($y)
+    canvas.size.add($size)
+    canvas.ghost.add($ghost)
+    canvas.bright.add($bright)
+
+proc show_drawing "show the drawing"() warp:
+    repeat len(canvas.x) - my.pool:
+        if my.pool < 150:
+            my.pool += 1
+            my.id = my.pool
+            clone
+            my.id = 0
+    bc "editor: show drawing"
+
+when bc "editor: show drawing":
+    if my.id > 0:
+        show_part()
+
+proc show_part "show picture number my.id"() warp:
+    if my.id > len(canvas.x):
+        hide
+    else:
+        costume "size helper"
+        setsize canvas.size[my.id] * screen.k
+        costume canvas.costume[my.id]
+        goto canvas.x[my.id] * screen.k, canvas.y[my.id] * screen.k
+        effect ghost canvas.ghost[my.id]
+        effect brightness canvas.bright[my.id]
+        show
+
+when bc "state: leave":
+    if my.id > 0:
+        delclone
+    my.pool = 0
+
+## New clones appear right behind the sprite they are made from. So the sprite itself stays on top, and every new picture lies on the older ones.
+when bc "layer 08 health bar":
+    if my.id == 0:
+        raise(999, 13)
+    else:
+        raise(my.id, 13)

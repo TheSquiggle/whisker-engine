@@ -1,0 +1,62 @@
+section "MENU MUSIC" "Plays the menu song in a loop and counts its beats in menu.beat, so menus can dance to it."
+local my.start = 0
+local my.name = ""
+local my.length = 0
+local my.bpm = 102
+local my.volume = -1
+local my.goal = 0
+
+## CHANGE THE MENU MUSIC HERE: add your sound to this sprite, then change the name, its length in seconds and its BPM.
+when bc "state: enter":
+    if game.state == "play" or contains(game.state, "chart editor"):
+        my.name = ""
+        stopsounds
+    elif not my.name == "menu" or timer() < my.start:
+        start_music("menu", 112.95, 102)
+
+proc start_music "play %s, it is %s seconds long, BPM %s"(name, length, bpm) warp:
+    stopsounds
+    my.name = $name
+    my.length = $length
+    my.bpm = $bpm
+    my.start = timer()
+    play $name
+    my.volume = -1
+
+when bc "frame: draw":
+    count_beat()
+    if not my.name == "":
+        if engine.last_timer - my.start > my.length:
+            start_music(my.name, my.length, my.bpm)
+        ## The menu music is quiet while Freeplay plays a song. Setting a volume waits for one frame, so it is done last and only when it changes.
+        my.goal = opt.music
+        if not preview.id == "":
+            my.goal = 0
+        if not my.goal == my.volume:
+            my.volume = my.goal
+            vol my.goal
+
+## menu.beat counts the beats. menu.pulse is 1 exactly on a beat and falls to 0 before the next one.
+## dance.beat is the beat the characters dance to, in the menus and in songs.
+proc count_beat "count the beats of the music"() warp:
+    if game.state == "play" or game.state == "pause":
+        dance.beat = beat.current
+        menu.beat = song.beat
+    elif not preview.id == "":
+        menu.beat = (engine.last_timer - preview.start) * preview.bpm / 60
+        dance.beat = floor(menu.beat)
+    elif not my.name == "":
+        menu.beat = (engine.last_timer - my.start) * my.bpm / 60
+        dance.beat = floor(menu.beat)
+    menu.pulse = 1 - menu.beat % 1
+    menu.pulse = menu.pulse * menu.pulse * menu.pulse
+
+when bc "gameover: music":
+    start_music("game over", GOLEN, 100)
+
+when flag:
+    my.name = ""
+
+when bc "music: stop":
+    my.name = ""
+    stopsounds

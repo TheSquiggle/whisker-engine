@@ -1,0 +1,73 @@
+section "RATINGS" "The sick / good / bad pop-ups and the combo numbers. Every pop-up is a clone that jumps up, falls and fades."
+local my.x = 0
+local my.y = 0
+local my.vx = 0
+local my.vy = 0
+local my.fall = 0
+local my.born = 0
+local my.stay = 0
+local my.kind = ""
+local my.i = 0
+local my.digits = ""
+
+when bc "popup: rating":
+    if my.kind == "" and opt.popups == 1:
+        make_popups()
+
+## The numbers are the original game's speeds, turned into Scratch units per second.
+proc make_popups "make the pop-ups for this hit"() warp:
+    my.born = engine.clock
+    my.stay = song.beat_ms / 1000
+    my.kind = popup.rating
+    my.x = -12
+    my.y = 36
+    my.vx = 0 - rand(0, 4)
+    my.vy = rand(53, 66)
+    my.fall = 206
+    clone
+    my.digits = play.combo
+    if play.combo < 10:
+        my.digits = join("00", play.combo)
+    elif play.combo < 100:
+        my.digits = join("0", play.combo)
+    my.stay = song.beat_ms / 500
+    my.i = 1
+    ## Combo numbers show from 10 up, or when a combo was just lost.
+    if play.combo > 9 or play.combo == 0:
+        repeat strlen(my.digits):
+            my.kind = join("num ", letter(my.i, my.digits))
+            my.x = -36 + 13.5 * (my.i - strlen(my.digits) / 2)
+            my.y = 8
+            my.vx = rand(-1.9, 1.9)
+            my.vy = rand(49, 56)
+            my.fall = rand(94, 112)
+            clone
+            my.i += 1
+    my.kind = ""
+
+when clone:
+    costume my.kind
+    move_popup()
+    show
+
+when bc "frame: draw":
+    if not my.kind == "":
+        if engine.clock - my.born > my.stay + 0.2 or not (game.state == "play" or game.state == "pause"):
+            delclone
+        else:
+            move_popup()
+
+proc move_popup "fly up, fall and fade"() warp:
+    my.i = engine.clock - my.born
+    setsize 100 * hud.scale * art.size
+    goto (my.x + my.vx * my.i) * hud.scale, (my.y + my.vy * my.i - my.fall * my.i * my.i / 2) * hud.scale
+    if my.i > my.stay:
+        effect ghost (my.i - my.stay) * 500
+
+when bc "state: leave":
+    if not my.kind == "":
+        delclone
+
+when bc "layer 12 popups":
+    if my.kind == "":
+        front

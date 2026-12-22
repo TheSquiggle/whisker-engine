@@ -1,0 +1,6 @@
+const { start } = require('./rig.js'); const G = require('./go.js');
+const [fps, err, row, right] = process.argv.slice(2).map(Number);
+(async () => { const t = await start('/tmp/b.sb3', { fps, out: '/tmp/hum' }); await G.toFreeplay(t); await G.human(t, err); await G.play(t, row, right);
+  await G.at(t, 40); const r = async m => console.log(fps, 'fps err', err, m, await t.get('game.state'), await t.get('song.id'), 'score', Math.round(await t.get('play.score')), 'miss', await t.get('play.misses'), 'sick/good/bad', await t.get('play.sick'), await t.get('play.good'), await t.get('play.bad'), 'judged', await t.get('play.judged'), '/', await t.get('play.total_notes'), 'acc', await t.get('play.accuracy'), 'max combo', await t.get('play.best_combo'), 'hp', await t.get('play.health'), 'ms', await t.get('play.last_ms'), JSON.stringify(await t.stats()));
+  await t.shot(`h${fps}_${err}_40`); await r('40s'); await t.until(`V('game.state').value!='play'`, 120); await r('end'); await t.run(3); await t.shot(`h${fps}_${err}_res`); await t.tap('Enter', 2.5); await t.shot(`h${fps}_${err}_menu`); console.log(await t.get('game.state'), JSON.stringify(await t.list(null, 'scores.key')), JSON.stringify(await t.list(null, 'scores.best')), JSON.stringify(await t.list(null, 'scores.rank')));
+  await t.end(); })();

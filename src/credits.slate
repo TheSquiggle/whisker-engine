@@ -1,0 +1,59 @@
+section "CREDITS" "Edit the list credits.lines to change the text. A line that starts with * is a headline."
+local my.i = 0
+local my.j = 0
+local my.y = 0
+local my.scroll = 0
+local my.word = ""
+
+when bc "state: enter":
+    if game.state == "credits":
+        back.look = "color"
+        back.hue = 186
+        back.prop = "splat"
+        back.prop_x = 132
+        back.prop_y = 135 - screen.top
+        my.scroll = -40
+        place_character(1, "", 0, 0, 1)
+        place_character(2, "", 0, 0, 1)
+        place_character(3, "gf", 128, 30 - screen.top, 0.9)
+        bc "song: make characters"
+
+when bc "frame: draw":
+    if game.state == "credits":
+        draw_credits()
+
+proc draw_credits "draw the credits"() warp:
+    my.scroll += engine.dt * 30
+    if key("down arrow"):
+        my.scroll += engine.dt * 160
+    if key("up arrow"):
+        my.scroll -= engine.dt * 190
+    if my.scroll > len(credits.lines) * 24 + 180:
+        my.scroll = -150
+    my.i = 1
+    repeat len(credits.lines):
+        my.y = 60 - my.i * 24 + my.scroll
+        ## Lines fade away before they reach the strips.
+        draw.fade = (abs(my.y) + 58 - screen.top) * 5
+        if draw.fade < 0:
+            draw.fade = 0
+        if draw.fade < 100:
+            if letter(1, credits.lines[my.i]) == "*":
+                my.word = ""
+                cut_first(credits.lines[my.i])
+                write(my.word, -110, my.y, 62, "center", "bold")
+            else:
+                write(credits.lines[my.i], -110, my.y, 52, "center", "white")
+        my.i += 1
+    draw.fade = 0
+    back.prop_size = 108 + 9 * menu.pulse
+    strips("CREDITS", "", "Up and down: scroll    X: back", back.shown)
+    if ui.back == 1 or ui.accept == 1:
+        sound("cancel")
+        open("main menu")
+
+proc cut_first "remove the first letter of %s"(words) warp:
+    my.j = 2
+    repeat strlen($words) - 1:
+        my.word = join(my.word, letter(my.j, $words))
+        my.j += 1

@@ -1,0 +1,331 @@
+section "1. WEEKS AND SONGS" "Two editors with the same look: the weeks and the settings of the songs. Everything is written into the list 'settings' of the week or song sprite."
+local my.i = 0
+local my.k = 0
+local my.state = "tabs"
+local my.nr = 1
+local my.row = 1
+local my.shown = 1
+local my.scroll = 0
+local my.tab_shown = 1
+local my.tab_scroll = 0
+local my.goal = 0
+local my.asking = 0
+local my.saved = -9
+local my.right = ""
+local my.word = ""
+llist form.name
+llist form.kind
+llist form.value
+
+when bc "mods: setup":
+    editors.ready.add("week editor")
+    editors.ready.add("song editor")
+
+when bc "state: enter":
+    if game.state == "week editor" or game.state == "song editor":
+        back.look = "color"
+        back.hue = 28
+        if game.state == "song editor":
+            back.hue = 130
+        my.state = "tabs"
+        my.asking = 0
+        my.nr = 1
+        my.tab_scroll = 0
+        my.scroll = 0
+        open_form()
+
+when bc "frame: draw":
+    if game.state == "week editor" or game.state == "song editor":
+        if my.asking == 0:
+            control()
+        draw_form()
+
+proc count_tabs "how many weeks or songs are there?"() warp:
+    my.k = len(weeks.id)
+    if game.state == "song editor":
+        my.k = len(songs.id)
+
+proc open_form "open the form of number my.nr"() warp:
+    my.row = 1
+    my.shown = 1
+    fill_form()
+
+## ADD A VALUE: every line is a row with a kind.
+## text = you type it, number = you type it or change it with left and right, yes = yes or no,
+## character, song and stage = one of the things in this project, hue = a color. A "-" means nobody or nothing.
+proc fill_form "write down the rows"() warp:
+    form.name.clear()
+    form.kind.clear()
+    form.value.clear()
+    if game.state == "week editor":
+        row("Title", "text", weeks.name[my.nr])
+        row("In story mode", "yes", weeks.in_story[my.nr])
+        row("Order", "number", weeks.order[my.nr])
+        split(weeks.props[my.nr])
+        row("Left", "character", tool.words[1])
+        row("Middle", "character", tool.words[2])
+        row("Right", "character", tool.words[3])
+        split(weeks.songs[my.nr])
+        my.i = 1
+        repeat len(tool.words):
+            row(join("Song ", my.i), "song", tool.words[my.i])
+            my.i += 1
+        ## The last row is always empty. Choose a song there and it is added to the week.
+        row("Add a song", "song", "-")
+    else:
+        row("Title", "text", songs.name[my.nr])
+        row("Artist", "text", songs.artist[my.nr])
+        row("BPM", "number", songs.bpm[my.nr])
+        row("Length", "number", songs.length[my.nr])
+        row("Player", "character", songs.player[my.nr])
+        row("Opponent", "character", songs.opponent[my.nr])
+        row("Girlfriend", "character", songs.girlfriend[my.nr])
+        row("Stage", "stage", songs.stage[my.nr])
+        row("Difficulties", "text", songs.difficulties[my.nr])
+        row("Speeds", "text", songs.speeds[my.nr])
+        row("Color", "hue", songs.color[my.nr])
+
+proc row "row %s | kind %s | value %s"(name, kind, value) warp:
+    form.name.add($name)
+    form.kind.add($kind)
+    form.value.add($value)
+    if $value == "" and $kind == "character":
+        form.value[len(form.value)] = "-"
+
+## Writes the rows back into the lists of the engine. Then the week or song sprite writes them into its own list.
+proc store_form "store the rows"() warp:
+    if game.state == "week editor":
+        weeks.name[my.nr] = form.value[1]
+        weeks.in_story[my.nr] = form.value[2]
+        weeks.order[my.nr] = form.value[3]
+        weeks.props[my.nr] = join(form.value[4], " ", form.value[5], " ", form.value[6])
+        my.word = ""
+        my.i = 7
+        repeat len(form.name) - 6:
+            if not form.value[my.i] == "-":
+                if strlen(my.word) > 0:
+                    my.word = join(my.word, " ")
+                my.word = join(my.word, form.value[my.i])
+            my.i += 1
+        weeks.songs[my.nr] = my.word
+        edit.save_id = weeks.id[my.nr]
+        bc "week: save"
+    else:
+        songs.name[my.nr] = form.value[1]
+        songs.artist[my.nr] = form.value[2]
+        songs.bpm[my.nr] = form.value[3]
+        songs.length[my.nr] = form.value[4]
+        songs.player[my.nr] = form.value[5]
+        songs.opponent[my.nr] = form.value[6]
+        songs.girlfriend[my.nr] = ""
+        if not form.value[7] == "-":
+            songs.girlfriend[my.nr] = form.value[7]
+        songs.stage[my.nr] = form.value[8]
+        songs.difficulties[my.nr] = form.value[9]
+        songs.speeds[my.nr] = form.value[10]
+        songs.color[my.nr] = form.value[11]
+        edit.save_id = songs.id[my.nr]
+        bc "song: save"
+    my.saved = ui.clock
+    fill_form()
+    if my.row > len(form.name):
+        my.row = len(form.name)
+
+section "2. KEYS AND MOUSE" ""
+
+proc control "keys and mouse of the forms"() warp:
+    if my.state == "tabs":
+        count_tabs()
+        if ui.up == 1 or ui.down == 1:
+            choose_tab((my.nr - 1 + ui.down - ui.up) % my.k + 1)
+        if ui.accept == 1 or ui.right == 1:
+            my.state = "rows"
+            sound("scroll")
+        if ui.back == 1:
+            sound("cancel")
+            ## The weeks may have a new order now.
+            bc "weeks: sort"
+            open("editors")
+    else:
+        if ui.up == 1 or ui.down == 1:
+            my.row = (my.row - 1 + ui.down - ui.up) % len(form.name) + 1
+            sound("scroll")
+        if ui.left == 1:
+            change(-1)
+        if ui.right == 1:
+            change(1)
+        if ui.accept == 1:
+            press_enter()
+        if ui.back == 1:
+            sound("cancel")
+            my.state = "tabs"
+    use_mouse()
+
+proc choose_tab "choose number %s"(n) warp:
+    my.nr = $n
+    open_form()
+    sound("scroll")
+
+proc use_mouse "the mouse in the forms"() warp:
+    if ui.mouse_x < -112:
+        my.i = round((62 - ui.mouse_y) / 34 + my.tab_scroll) + 1
+        count_tabs()
+        if ui.click == 1 and my.i > 0 and my.i <= my.k:
+            choose_tab(my.i)
+            my.state = "tabs"
+    else:
+        my.i = round((66 - ui.mouse_y) / 23 + my.scroll) + 1
+        if my.i > 0 and my.i <= len(form.name) and ui.mouse_y < 78 and ui.mouse_y > -96:
+            if ui.mouse_moved == 1 and my.state == "rows":
+                my.row = my.i
+            if ui.click == 1:
+                my.state = "rows"
+                my.row = my.i
+                press_enter()
+
+proc press_enter "enter on the chosen row"() warp:
+    if form.kind[my.row] == "text" or form.kind[my.row] == "number":
+        my.asking = 1
+        bc "form: ask"
+    else:
+        change(1)
+
+proc change "change the chosen row by %s"(by) warp:
+    if form.kind[my.row] == "number":
+        set_number(form.value[my.row] + $by)
+    if form.kind[my.row] == "hue":
+        form.value[my.row] = (form.value[my.row] + $by * 5) % 200
+    if form.kind[my.row] == "yes":
+        if form.value[my.row] == "yes":
+            form.value[my.row] = "no"
+        else:
+            form.value[my.row] = "yes"
+    if form.kind[my.row] == "stage":
+        form.value[my.row] = stages.id[(find(stages.id, form.value[my.row]) - 1 + $by) % len(stages.id) + 1]
+    if form.kind[my.row] == "character":
+        my.k = (find(characters.id, form.value[my.row]) + $by) % (len(characters.id) + 1)
+        ## Somebody has to play. Only the other places may stay empty.
+        if my.k == 0 and (form.name[my.row] == "Player" or form.name[my.row] == "Opponent"):
+            my.k = (my.k + $by) % (len(characters.id) + 1)
+        form.value[my.row] = "-"
+        if my.k > 0:
+            form.value[my.row] = characters.id[my.k]
+    if form.kind[my.row] == "song":
+        my.k = (find(songs.id, form.value[my.row]) + $by) % (len(songs.id) + 1)
+        form.value[my.row] = "-"
+        if my.k > 0:
+            form.value[my.row] = songs.id[my.k]
+    if not form.kind[my.row] == "text":
+        sound("scroll")
+        store_form()
+
+## BPM and length can not be 0, or the song could not be played.
+proc set_number "set the number to %s"(value) warp:
+    form.value[my.row] = $value
+    if game.state == "song editor" and form.value[my.row] < 1:
+        form.value[my.row] = 1
+
+when bc "form: ask":
+    ask join(form.name[my.row], ": ", form.value[my.row], "   (type something new)")
+    if strlen(answer()) > 0:
+        if form.kind[my.row] == "number":
+            if 0 + answer() == answer():
+                set_number(answer())
+        else:
+            form.value[my.row] = answer()
+        sound("confirm")
+        store_form()
+    my.asking = 0
+
+section "3. DRAWING" ""
+
+proc draw_form "draw the form"() warp:
+    ## The highlights glide from item to item.
+    my.shown += (my.row - my.shown) * ease.fast
+    my.tab_shown += (my.nr - my.tab_shown) * ease.fast
+    back.move = my.nr * 12 + my.row * 3
+    if game.state == "song editor":
+        back.hue = form.value[11]
+    draw_tabs()
+    slide(3)
+    paint("panel wide", 66 + 420 * ui.slide, -9, 103, 0, back.shown)
+    scroll_goal(my.row, len(form.name), 7)
+    my.scroll += (my.goal - my.scroll) * ease.fast
+    if my.state == "rows":
+        paint("row on", 68 + 420 * ui.slide, 66 - (my.shown - 1 - my.scroll) * 23, 92, 0, back.shown)
+    my.i = 1
+    repeat len(form.name):
+        my.k = 66 - (my.i - 1 - my.scroll) * 23
+        if my.k < 72 and my.k > -80:
+            draw_row(my.i, my.k, 420 * ui.slide)
+        my.i += 1
+    my.word = "Up and down: choose    Enter: change it    X: back"
+    if my.state == "rows":
+        my.word = "Left and right: change    Enter: type    X: back"
+    if my.asking == 1:
+        my.word = "Type and press Enter. Leave it empty to keep the old one."
+    ## The id at the top right tells two songs with the same title apart.
+    my.right = songs.id[my.nr]
+    if game.state == "week editor":
+        my.right = weeks.id[my.nr]
+    if ui.clock - my.saved < 2:
+        my.right = "Saved. Now save the project too."
+        if engine.exe == 1:
+            my.right = "Saved in mods/My Edits"
+    if game.state == "week editor":
+        strips("WEEKS", my.right, my.word, back.shown)
+    else:
+        strips("SONGS", my.right, my.word, back.shown)
+
+## A long list scrolls when the chosen thing comes near the end.
+proc scroll_goal "row %s of %s, %s fit on the screen"(n, all, fit) warp:
+    my.goal = 0
+    if $n > $fit - 1:
+        my.goal = $n - $fit + 1
+    if my.goal > $all - $fit:
+        my.goal = $all - $fit
+    if my.goal < 0:
+        my.goal = 0
+
+proc draw_tabs "draw the weeks or songs on the left"() warp:
+    count_tabs()
+    scroll_goal(my.nr, my.k, 5)
+    my.tab_scroll += (my.goal - my.tab_scroll) * ease.fast
+    slide(1)
+    if my.state == "tabs":
+        paint_chosen("tab on", -174 - 160 * ui.slide, 62 - (my.tab_shown - 1 - my.tab_scroll) * 34, 100 + 3 * menu.pulse, back.shown)
+    my.i = 1
+    repeat my.k:
+        if abs(my.i - 3 - my.tab_scroll) < 2.6:
+            draw_tab(my.i, 62 - (my.i - 1 - my.tab_scroll) * 34)
+        my.i += 1
+
+proc draw_tab "draw tab %s at y: %s"(n, y) warp:
+    slide($n - my.tab_scroll)
+    if not $n == my.nr:
+        paint("tab", -178 - 160 * ui.slide, $y, 92, 0, 0)
+    elif not my.state == "tabs":
+        paint("tab on 1", -174 - 160 * ui.slide, $y, 100, 0, back.shown)
+    my.word = weeks.name[$n]
+    if game.state == "song editor":
+        my.word = songs.name[$n]
+    ## Long names are written smaller, so they fit.
+    measure_bold(my.word)
+    if tool.w * 0.56 > 96:
+        write(my.word, -176 - 160 * ui.slide, $y, 9600 / tool.w, "center", "bold")
+    else:
+        write(my.word, -176 - 160 * ui.slide, $y, 56, "center", "bold")
+
+proc draw_row "draw row %s at y: %s, x moved by %s"(n, y, x) warp:
+    write(form.name[$n], $x - 74, $y, 48, "left", "white")
+    if form.kind[$n] == "text" or form.kind[$n] == "number":
+        my.word = "cyan"
+    else:
+        my.word = "yellow"
+    ## Long texts are written smaller. All letters of this font are equally wide.
+    if strlen(form.value[$n]) > 26:
+        write(form.value[$n], $x + 212, $y, 1250 / strlen(form.value[$n]), "right", my.word)
+    else:
+        write(form.value[$n], $x + 212, $y, 48, "right", my.word)
+    if form.kind[$n] == "character" and not form.value[$n] == "-":
+        show_icon(1, form.value[$n], $x + 26, $y, 36)

@@ -1,0 +1,30 @@
+run 1.2
+set engine.turbowarp 1
+tap enter 0.6
+tap enter 2.2
+vars v0.txt
+tap enter 2.0
+tap right_arrow 0.25
+tap enter 2.2
+vars v1.txt
+sprites s1.txt
+shot c1.png
+human 0
+tap down_arrow 0.15
+tap right_arrow 0.15
+run 1
+tap enter 1.5
+until song.running 1 8
+at 5
+vars v2.txt
+sprites s2.txt
+shot c2.png
+at 20
+vars v3.txt
+sprites s3.txt
+shot c3.png
+until game.state results 120
+run 3
+vars v4.txt
+sprites s4.txt
+shot c4.png

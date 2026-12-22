@@ -1,0 +1,81 @@
+section "MENU BACKGROUND" "The pencil drawing behind the menus. A menu only says which look and color it wants: back.look, back.hue, back.band, back.prop."
+# Clones: 1 = the drawing, 2 = the yellow band of the story menu, 3 = a big thing behind the character
+local my.part = 0
+
+when flag:
+    hide
+    back.look = "none"
+    make_parts()
+
+proc make_parts "make the parts of the background"() warp:
+    my.part = 0
+    repeat 3:
+        my.part += 1
+        clone
+    my.part = 0
+
+## LOOKS: "color" = the drawing in the color back.hue, "dark" = the same drawing in dark grey, "none" = black.
+## CHANGE THE PICTURE HERE: replace the costume "paper". Draw it in reds, then back.hue can turn it into every other color.
+when bc "frame: draw":
+    if my.part == 0:
+        ## The color slides to the new one on the shorter way around the color circle.
+        back.shown += ((back.hue - back.shown + 100) % 200 - 100) * ease.mid
+        back.swing += (back.move - back.swing) * ease.mid
+    elif my.part == 1:
+        draw_paper()
+    elif my.part == 2:
+        draw_band()
+    else:
+        draw_prop()
+
+proc draw_paper "draw the pencil drawing"() warp:
+    if back.look == "none":
+        hide
+    else:
+        costume "size helper"
+        setsize 96 * ui.scale
+        if screen.wide == 0:
+            setsize 116 * ui.scale
+        costume "paper"
+        effect color back.shown
+        if back.look == "dark":
+            costume "paper dark"
+            effect color 0
+        ## The drawing moves a little when another item is chosen.
+        goto 0, 8 * sin(back.swing * 4) * ui.scale
+        show
+
+proc draw_band "draw the yellow band"() warp:
+    if back.band == 1:
+        costume "size helper"
+        setsize back.band_size * ui.scale
+        costume "band"
+        ## It comes in from the left. ui.slide_band is 1 while it is outside.
+        goto (0 - 600 * ui.slide_band) * ui.scale, back.band_y * ui.scale
+        if abs(xpos() + 600 * ui.slide_band * ui.scale) > 2:
+            hide
+        else:
+            show
+    else:
+        hide
+
+## back.prop is "disc" (a spinning record), "splat" (thrown paint) or empty.
+proc draw_prop "draw the thing behind the character"() warp:
+    if strlen(back.prop) > 0:
+        costume "size helper"
+        setsize back.prop_size * ui.scale
+        costume back.prop
+        effect color back.shown
+        point 90
+        if back.prop == "disc":
+            point 90 + ui.clock * 70
+        goto back.prop_x * ui.scale, back.prop_y * ui.scale
+        if abs(xpos() - back.prop_x * ui.scale) > 2:
+            hide
+        else:
+            show
+    else:
+        hide
+
+when bc "layer 00 backdrop":
+    raise(my.part, 5)

@@ -1,0 +1,4 @@
+const { start } = require('./rig.js'); const G = require('./go.js');
+(async () => { const t = await start('/tmp/a.sb3', { fps: 30 }); await G.toFreeplay(t); await G.play(t, 1, 1); await t.set('play.practice', 1);
+ console.log(await t.pg.evaluate(async () => { const o = []; while (V('song.time').value < 1000) { one(); await 0; } const id = () => vm.runtime.targets.find(t => t.sprite.name == 'Gameplay//Strums' && !t.isOriginal);
+  o.push(['before', now, V('song.time').value, V('input.held').value.join()]); key('ArrowLeft', true); for (let i = 0; i < 3; i++) { one(); await 0; o.push([now, V('song.time').value, V('engine.last_timer').value, V('input.held').value.join(), V('input.pressed').value.join(), vm.runtime.threads.map(t => t.topBlock && t.target.sprite.name).join()]); } return o.map(x => x.join(' | ')).join('\n'); })); await t.end(); })();

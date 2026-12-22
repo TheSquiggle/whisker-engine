@@ -1,0 +1,218 @@
+section "3. SONG TOOLBOX" "The same in every song. You do not have to change anything here."
+local my.id = ""
+local my.voice = 0
+local my.level = 0
+local my.i = 0
+local my.old_volume = -1
+
+## Adds this song to the engine and reads the list "settings". Every line of it is one word and a value:
+## title, artist, bpm, length (of the music, in seconds), player, opponent, girlfriend (- for nobody), stage,
+## difficulties and speeds (in the order of the lists chart.1 to chart.4) and color (in Freeplay, 0 to 200).
+proc song "song %s"(id) warp:
+    my.id = $id
+    if has(songs.id, my.id):
+        my.id = join($id, "-copy")
+    songs.id.add(my.id)
+    ## The defaults keep the song playable when a line is missing.
+    songs.name.add(my.id)
+    songs.artist.add("")
+    songs.bpm.add(100)
+    songs.length.add(60)
+    songs.difficulties.add("normal")
+    songs.speeds.add("1.5")
+    songs.player.add("bf")
+    songs.opponent.add("dad")
+    songs.girlfriend.add("")
+    songs.stage.add("mainStage")
+    songs.color.add(130)
+    songs.extra.add("")
+    my.i = 1
+    repeat len(settings):
+        split(settings[my.i])
+        rest(2)
+        read_setting(my.words[1], my.word, len(songs.id))
+        my.i += 1
+
+proc read_setting "setting %s is %s for song number %s"(key, value, n) warp:
+    if $key == "title":
+        songs.name[$n] = $value
+    if $key == "artist":
+        songs.artist[$n] = $value
+    if $key == "bpm":
+        songs.bpm[$n] = $value
+    if $key == "length":
+        songs.length[$n] = $value
+    if $key == "player":
+        songs.player[$n] = $value
+    if $key == "opponent":
+        songs.opponent[$n] = $value
+    if $key == "girlfriend" and not $value == "-":
+        songs.girlfriend[$n] = $value
+    if $key == "stage":
+        songs.stage[$n] = $value
+    if $key == "difficulties":
+        songs.difficulties[$n] = $value
+    if $key == "speeds":
+        songs.speeds[$n] = $value
+    if $key == "color":
+        songs.color[$n] = 0 + $value
+
+## The Song Editor changed something. Save the project afterwards to keep it.
+when bc "song: save":
+    if my.voice == 0 and edit.save_id == my.id:
+        store_settings(find(songs.id, my.id))
+
+proc store_settings "write song number %s into the list settings"(n) warp:
+    settings.clear()
+    settings.add(join("title ", songs.name[$n]))
+    settings.add(join("artist ", songs.artist[$n]))
+    settings.add(join("bpm ", songs.bpm[$n]))
+    settings.add(join("length ", songs.length[$n]))
+    settings.add(join("player ", songs.player[$n]))
+    settings.add(join("opponent ", songs.opponent[$n]))
+    if songs.girlfriend[$n] == "":
+        settings.add("girlfriend -")
+    else:
+        settings.add(join("girlfriend ", songs.girlfriend[$n]))
+    settings.add(join("stage ", songs.stage[$n]))
+    settings.add(join("difficulties ", songs.difficulties[$n]))
+    settings.add(join("speeds ", songs.speeds[$n]))
+    settings.add(join("color ", songs.color[$n]))
+
+when bc "song: load":
+    if my.voice == 0 and song.id == my.id:
+        copy_chart(song.level)
+
+proc copy_chart "hand chart number %s to the engine"(level) warp:
+    my.i = 1
+    if $level == 1:
+        repeat len(chart.1):
+            load.chart.add(chart.1[my.i])
+            my.i += 1
+    if $level == 2:
+        repeat len(chart.2):
+            load.chart.add(chart.2[my.i])
+            my.i += 1
+    if $level == 3:
+        repeat len(chart.3):
+            load.chart.add(chart.3[my.i])
+            my.i += 1
+    if $level == 4:
+        repeat len(chart.4):
+            load.chart.add(chart.4[my.i])
+            my.i += 1
+    my.i = 1
+    repeat len(events):
+        load.events.add(events[my.i])
+        my.i += 1
+
+section "4. MUSIC" "The sprite itself plays Inst. Clone 1 plays the player's voice, clone 2 the opponent's voice, so each has its own volume."
+
+when bc "song: start audio":
+    if my.voice == 0:
+        if song.id == my.id:
+            my.voice = 1
+            clone
+            my.voice = 2
+            clone
+            my.voice = 0
+            play "Inst"
+            ## The exact moment (in seconds) when the sound started. The pause menu needs it to find the right spot again.
+            song.sound_changed = days() * 86400
+
+## "set volume" and "set pitch" always wait for one frame in Scratch. That is why the sounds start first: all three have to begin in the very same frame.
+when clone:
+    if my.voice == 1:
+        play "Voices"
+    else:
+        play "Voices-Opponent"
+    my.old_volume = -1
+    set_volume()
+
+when bc "song: prepare":
+    if song.id == my.id:
+        my.old_volume = -1
+        pitch song.pitch
+        set_volume()
+
+when bc "song: set pitch":
+    if song.id == my.id:
+        if my.voice == 0:
+            song.sound_changed = days() * 86400
+        pitch song.pitch
+
+when bc "frame: draw":
+    ## In the menus the original sprite may be playing a preview, which has its own volume.
+    if song.id == my.id and (game.state == "play" or game.state == "pause" or contains(game.state, "chart editor") or my.voice > 0):
+        set_volume()
+
+proc set_volume "set my volume"() warp:
+    my.i = opt.music
+    if my.voice == 1:
+        my.i = opt.music * vocals.player
+    if my.voice == 2:
+        my.i = opt.music * vocals.opponent
+    if song.muted == 1:
+        my.i = 0
+    if not my.i == my.old_volume:
+        my.old_volume = my.i
+        vol my.i
+
+when bc "song: stop audio":
+    if my.voice == 0:
+        stopsounds
+    else:
+        delclone
+
+when bc "state: leave":
+    if my.voice > 0:
+        delclone
+
+## Freeplay asks for a preview: the song with this id plays, all others stay quiet.
+when bc "song: preview":
+    if my.voice == 0 and preview.id == my.id:
+        my.old_volume = -1
+        song.muted = 0
+        pitch 0
+        vol opt.music
+        play "Inst"
+        preview.start = timer()
+
+## The chart editor sends a finished chart back, and it is stored in this sprite. Save the project to keep it.
+when bc "chart: save":
+    if my.voice == 0 and edit.save_id == my.id:
+        store_chart(edit.save_level)
+        store_events()
+
+## The modchart editor only sends events.
+when bc "events: save":
+    if my.voice == 0 and edit.save_id == my.id:
+        store_events()
+
+proc store_events "store the edited events"() warp:
+    events.clear()
+    my.i = 1
+    repeat len(edit.events):
+        events.add(edit.events[my.i])
+        my.i += 1
+
+proc store_chart "store the edited chart as number %s"(level) warp:
+    if $level == 1:
+        chart.1.clear()
+    if $level == 2:
+        chart.2.clear()
+    if $level == 3:
+        chart.3.clear()
+    if $level == 4:
+        chart.4.clear()
+    my.i = 1
+    repeat len(edit.chart):
+        if $level == 1:
+            chart.1.add(edit.chart[my.i])
+        if $level == 2:
+            chart.2.add(edit.chart[my.i])
+        if $level == 3:
+            chart.3.add(edit.chart[my.i])
+        if $level == 4:
+            chart.4.add(edit.chart[my.i])
+        my.i += 1

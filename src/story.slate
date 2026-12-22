@@ -1,0 +1,165 @@
+section "STORY MODE" "Choose a week and a difficulty. The three characters of the week dance on the stage. The titles are drawn by the week sprites themselves."
+local my.i = 0
+local my.y = 0
+local my.confirm = 0
+local my.best = 0
+local my.flip = 0
+local my.size = 0.51
+local my.moved = -9
+local my.pushed = -9
+local my.side = 0
+llist my.positions = [-150, 0, 150]
+llist my.roles = [2, 1, 3]
+
+when bc "state: enter":
+    if game.state == "story menu":
+        my.confirm = 0
+        my.flip = -9
+        back.look = "dark"
+        back.band = 1
+        ## The wide screen is lower, so the band and the characters are smaller there.
+        back.band_y = 29
+        back.band_size = 103
+        my.size = 0.46
+        if screen.wide == 0:
+            back.band_y = 40
+            back.band_size = 130
+            my.size = 0.62
+        if not weeks.in_story[menu.week] == "yes":
+            menu.week = 1
+        week.shown = menu.week
+        choose_week()
+        back.shown = back.hue
+
+when bc "frame: draw":
+    if game.state == "story menu":
+        control()
+        draw_story()
+
+proc control "keys and mouse of the story menu"() warp:
+    if my.confirm == 0:
+        if ui.up == 1 or ui.click == 1 and abs(ui.mouse_x) < 90 and ui.mouse_y > my.y + 8 and ui.mouse_y < my.y + 40:
+            next_week(-1)
+        if ui.down == 1 or ui.click == 1 and abs(ui.mouse_x) < 90 and ui.mouse_y < my.y - 8:
+            next_week(1)
+        if ui.left == 1 or ui.click == 1 and ui.mouse_x > 100 and ui.mouse_x < 160 and ui.mouse_y < my.y + 20:
+            choose_level(-1)
+        if ui.right == 1 or ui.click == 1 and ui.mouse_x >= 160 and ui.mouse_y < my.y + 20:
+            choose_level(1)
+        if ui.back == 1:
+            sound("cancel")
+            open("play menu")
+        if ui.accept == 1 or ui.click == 1 and abs(ui.mouse_y - 30) < 60:
+            my.confirm = ui.clock
+            sound("confirm")
+            character_plays(1, "hey")
+            character_plays(3, "cheer")
+    elif ui.clock - my.confirm > 0.8 and game.locked == 0:
+        start_week()
+
+proc choose_level "difficulty %s"(step) warp:
+    menu.level = (menu.level - 1 + $step) % 3 + 1
+    my.moved = ui.clock
+    my.pushed = ui.clock
+    my.side = $step
+    choose_week()
+    sound("scroll")
+
+proc next_week "move %s weeks"(step) warp:
+    ## Skip weeks that are only meant for freeplay.
+    my.i = 0
+    until my.i > len(weeks.id) or my.i > 0 and weeks.in_story[menu.week] == "yes":
+        menu.week = (menu.week - 1 + $step) % len(weeks.id) + 1
+        my.i += 1
+    my.flip = ui.clock
+    choose_week()
+    sound("scroll")
+
+proc choose_week "show this week"() warp:
+    back.hue = (menu.week * 47 - 30) % 200
+    back.move = menu.week * 12
+    my.best = 0
+    my.i = find(scores.key, join("week ", weeks.id[menu.week], " ", menu.level))
+    if my.i > 0:
+        my.best = scores.best[my.i]
+    ## weeks.props holds three characters: left, middle and right. - means nobody.
+    split(weeks.props[menu.week])
+    my.i = 1
+    repeat 3:
+        if tool.words[my.i] == "-":
+            place_character(my.roles[my.i], "", 0, 0, 1)
+        else:
+            place_character(my.roles[my.i], tool.words[my.i], my.positions[my.i], back.band_y - 0.66 * back.band_size, my.size)
+        my.i += 1
+    bc "song: make characters"
+
+proc start_week "start the first song of the week"() warp:
+    split(weeks.songs[menu.week])
+    ## Songs that do not exist (any more) are left out.
+    my.i = 1
+    until my.i > len(tool.words):
+        if has(songs.id, tool.words[my.i]):
+            my.i += 1
+        else:
+            tool.words.del(my.i)
+    if len(tool.words) == 0:
+        my.confirm = 0
+    else:
+        run.queue = ""
+        my.i = 1
+        repeat len(tool.words):
+            run.queue = join(run.queue, tool.words[my.i], " ")
+            my.i += 1
+        run.week = weeks.id[menu.week]
+        game.mode = "story"
+        song.level = menu.level
+        song.id = tool.words[1]
+        bc "run: reset"
+        open("play")
+
+proc draw_story "draw the story menu"() warp:
+    ui.slide_band = 0
+    slide(0)
+    ui.slide_band = ui.slide
+    ## The characters slide in with the band, and hop when another week is chosen.
+    my.i = 1
+    repeat 3:
+        role.x[my.roles[my.i]] = my.positions[my.i] + 500 * ui.slide
+        role.y[my.roles[my.i]] = back.band_y - 0.66 * back.band_size + 26 * exp(-9 * (ui.clock - my.flip)) * abs(cos((ui.clock - my.flip) * 700))
+        my.i += 1
+    my.y = 48 - screen.top
+    if screen.wide == 0:
+        my.y = 66 - screen.top
+    strips("STORY", join(weeks.name[menu.week], "   Best ", my.best), "Up and down: week    Left and right: difficulty    Enter: play    X: back", back.shown)
+    slide(2)
+    ## The songs of the week
+    paint("tracks", -188 - 200 * ui.slide, my.y + 24, 100, 0, 0)
+    split(weeks.songs[menu.week])
+    my.i = 1
+    repeat len(tool.words):
+        write(songs.name[find(songs.id, tool.words[my.i])], -226 - 200 * ui.slide, my.y + 22 - my.i * 13, 50, "left", "rose")
+        my.i += 1
+    ## The difficulty
+    paint("tab", 160 + 200 * ui.slide, my.y, 118, 0, 0)
+    ## It drops into its place when it changes.
+    my.i = (ui.clock - my.moved) / 0.08
+    if my.i > 1:
+        my.i = 1
+    draw.fade = 100 - my.i * 100
+    paint(join("level ", story.levels[menu.level]), 160 + 200 * ui.slide, my.y + 6 - 6 * my.i, 78 + 3 * menu.pulse, 0, 0)
+    draw.fade = 0
+    draw_arrow(1, 228, 0)
+    draw_arrow(-1, 90, 180)
+    ## The week sprites follow week.shown and draw their titles.
+    week.shown += (menu.week - week.shown) * ease.fast
+    week.y = my.y - 160 * ui.slide
+    week.pop = 0
+    if my.confirm > 0:
+        week.pop = 1
+
+## An arrow that was just used is white for a moment.
+proc draw_arrow "arrow for direction %s at x: %s, turned by %s"(side, x, angle) warp:
+    if ui.clock - my.pushed < 0.12 and my.side == $side:
+        paint("arrow push", $x + 200 * ui.slide, my.y, 92, $angle, 0)
+    else:
+        paint("arrow", $x + 200 * ui.slide, my.y, 92, $angle, 0)

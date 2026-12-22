@@ -1,0 +1,126 @@
+section "HEALTH BAR" "Two colored bars that meet at the current health. Scratch can not stretch a costume, so each side is made of two overlapping pieces."
+local my.part = 0
+local my.i = 0
+local my.long = 0
+local my.piece = 0
+local my.at = 0
+local my.hue = 0
+local my.bright = 0
+local my.shade = 10
+local my.r = 0
+local my.g = 0
+local my.b = 0
+local my.max = 0
+local my.min = 0
+local my.color = ""
+local my.seen = ""
+
+when bc "song: prepare":
+    if my.part == 0:
+        make_clones()
+
+## Clones: 1 and 2 = the opponent's side, 3 and 4 = the player's side, 5 = the frame
+proc make_clones "make the five parts of the bar"() warp:
+    repeat 5:
+        my.part += 1
+        clone
+    my.part = 0
+
+when bc "frame: draw":
+    if my.part == 0:
+        ## The bar follows the real health softly, like the original.
+        my.long = play.health
+        if play.side == 2:
+            my.long = 2 - play.health
+        play.health_shown += (my.long - play.health_shown) * (1 - exp(ln(0.85) * 60 * engine.dt))
+    elif game.state == "play" or game.state == "pause":
+        draw_part()
+    else:
+        hide
+
+proc draw_part "draw part my.part of the bar"() warp:
+    setsize 100 * hud.scale
+    if my.part == 5:
+        costume "frame"
+        goto 0, play.bar_y * hud.scale
+        show
+    else:
+        choose_color()
+        my.long = play.health_shown * 115
+        if my.part < 3:
+            my.long = 230 - my.long
+        my.piece = 1
+        repeat 7:
+            if my.piece * 2 <= my.long:
+                my.piece = my.piece * 2
+        my.at = -115
+        if my.part == 2:
+            my.at = my.long - my.piece - 115
+        if my.part == 3:
+            my.at = 115 - my.long
+        if my.part == 4:
+            my.at = 115 - my.piece
+        if my.long < 1:
+            hide
+        else:
+            costume join("bar ", my.shade, " ", my.piece)
+            effect color my.hue
+            effect brightness my.bright
+            goto my.at * hud.scale, play.bar_y * hud.scale
+            show
+
+proc choose_color "choose the color of this part"() warp:
+    ## Classic look: red against green. The option "Bar colors" uses each character's own color instead.
+    my.color = "#66FF33"
+    if my.part < 3:
+        my.color = "#FF0000"
+    if opt.bar_colors == 1:
+        my.color = role.color[1]
+        if my.part < 3:
+            my.color = role.color[2]
+    if not my.color == my.seen:
+        my.seen = my.color
+        read_color(my.color)
+
+## Turns a color like #AF66CE into the hue and brightness effects of Scratch.
+proc read_color "read color %s"(hex) warp:
+    hex_pair(letter(2, $hex), letter(3, $hex))
+    my.r = my.i
+    hex_pair(letter(4, $hex), letter(5, $hex))
+    my.g = my.i
+    hex_pair(letter(6, $hex), letter(7, $hex))
+    my.b = my.i
+    my.max = my.r
+    if my.g > my.max:
+        my.max = my.g
+    if my.b > my.max:
+        my.max = my.b
+    my.min = my.r
+    if my.g < my.min:
+        my.min = my.g
+    if my.b < my.min:
+        my.min = my.b
+    my.hue = 0
+    if my.max > my.min:
+        if my.max == my.r:
+            my.hue = ((my.g - my.b) / (my.max - my.min)) % 6
+        elif my.max == my.g:
+            my.hue = (my.b - my.r) / (my.max - my.min) + 2
+        else:
+            my.hue = (my.r - my.g) / (my.max - my.min) + 4
+    my.hue = my.hue * 33.333
+    my.shade = 2 * round((my.max - my.min) / 51)
+    if my.shade < 2:
+        my.shade = 2
+    my.bright = ((my.max + my.min) / 2.55 - my.shade * 10) / 2
+
+proc hex_pair "read the hex number %s %s"(a, b) warp:
+    my.i = (find(hex.digits, $a) - 1) * 16 + find(hex.digits, $b) - 1
+llist hex.digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"]
+
+when bc "state: leave":
+    if my.part > 0:
+        delclone
+
+when bc "layer 08 health bar":
+    raise(my.part, 11)

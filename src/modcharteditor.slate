@@ -1,0 +1,477 @@
+section "1. MODCHART EDITOR" "Shows the notes of a song at any moment, bent by its modchart. The events are on a timeline, and every change can be seen right away."
+local my.i = 0
+local my.j = 0
+local my.k = 0
+local my.r = 0
+local my.y = 0
+local my.at = 0
+local my.end = 0
+local my.long = 0
+local my.pick = 0
+local my.field = 1
+local my.drag = 0
+local my.asking = 0
+local my.saved = -9
+local my.word = ""
+local my.style = ""
+local my.look = ""
+local my.labels = 0
+local my.bottom = 0
+llist my.values = ["", "", "", "", ""]
+llist my.ends = [0, 0, 0, 0, 0, 0]
+llist my.found
+llist my.found_x
+llist my.found_y
+llist my.sides = ["both", "player", "opponent"]
+llist my.eases = ["linear", "sineIn", "sineOut", "sineInOut", "quadIn", "quadOut", "quadInOut", "cubeIn", "cubeOut", "cubeInOut", "quartIn", "quartOut", "quartInOut", "expoIn", "expoOut", "expoInOut", "circIn", "circOut", "circInOut", "backIn", "backOut", "backInOut", "elasticIn", "elasticOut", "elasticInOut", "bounceIn", "bounceOut", "bounceInOut"]
+
+when bc "mods: setup":
+    editors.ready.add("modchart editor")
+
+## The events are in the lists events.time, events.name and events.v1 to events.v5, the same ones the game reads while playing. my.pick is the number of the chosen one.
+when bc "state: enter":
+    if game.state == "modchart editor":
+        back.look = "dark"
+        if not has(songs.id, song.id):
+            song.id = songs.id[1]
+        ## Coming back from a test? Then stay at the same place.
+        if not game.mode == "chart":
+            my.pos = 0
+        game.mode = "chart"
+        edit.back_to = "modchart editor"
+        my.state = "stopped"
+        my.pick = 0
+        my.drag = 0
+        my.asking = 0
+        ## The notes are shown smaller and higher up, so there is room for the timeline.
+        hud.y = screen.top * 0.36 * screen.k
+        bcw "modchart: load"
+        my.beat_ms = song.beat_ms
+        song.time = my.pos
+        pick_here()
+
+when bc "frame: draw":
+    if game.state == "modchart editor" and my.id == 0:
+        if my.asking == 0 and game.locked == 0:
+            move_playhead()
+            read_keys()
+            use_mouse()
+        song.time = my.pos
+        ## The Events sprite works out all modifiers for this moment. The Notes sprite draws the notes.
+        bc "modchart: replay"
+        clear_drawing()
+        draw_event()
+        draw_timeline()
+        show_drawing()
+
+section "2. KEYS AND MOUSE" ""
+
+proc while_playing "while playing"() warp:
+    my.drag = 0
+
+proc read_keys "keys of the modchart editor"() warp:
+    if has(input.tapped, "left arrow"):
+        scroll(-1)
+        pick_here()
+    if has(input.tapped, "right arrow"):
+        scroll(1)
+        pick_here()
+    if has(input.tapped, "a"):
+        next_event(-1)
+    if has(input.tapped, "d"):
+        next_event(1)
+    if has(input.tapped, "z"):
+        my.snap = my.snap % len(my.snaps) + 1
+        snap_playhead()
+    if has(input.tapped, "space"):
+        if my.state == "stopped":
+            start_music()
+        else:
+            stop_music()
+            pick_here()
+    if has(input.tapped, "v"):
+        ## A new event. You see it best when you play from here or walk on with the right arrow.
+        snap_playhead()
+        add_event(my.pos, "Mod", "drunk", 100, 1, "sineOut", "both")
+    if my.pick > 0:
+        change_event()
+    if has(input.tapped, "n"):
+        save_events()
+        my.pos = 0
+        game.mode = "freeplay"
+        song.id = songs.id[find(songs.id, song.id) % len(songs.id) + 1]
+        leave("modchart editor")
+    if has(input.tapped, "enter"):
+        save_events()
+        leave("play")
+    if ui.back == 1:
+        save_events()
+        game.mode = "freeplay"
+        leave("editors")
+
+proc leave "go to the screen %s"(screen) warp:
+    stop_music()
+    game.next = $screen
+    bc "state: change"
+
+proc change_event "keys that change the chosen event"() warp:
+    if has(input.tapped, "w"):
+        my.field = (my.field - 2) % 5 + 1
+    if has(input.tapped, "s"):
+        my.field = my.field % 5 + 1
+    if has(input.tapped, "up arrow"):
+        change(1)
+    if has(input.tapped, "down arrow"):
+        change(-1)
+    if has(input.tapped, "t"):
+        my.asking = 1
+        bc "modchart editor: ask"
+    if has(input.tapped, "c"):
+        read_values()
+        add_event(my.pos, events.name[my.pick], events.v1[my.pick], events.v2[my.pick], events.v3[my.pick], events.v4[my.pick], events.v5[my.pick])
+    if has(input.tapped, "q"):
+        move_event(events.time[my.pick] - my.beat_ms / my.snaps[my.snap])
+    if has(input.tapped, "e"):
+        move_event(events.time[my.pick] + my.beat_ms / my.snaps[my.snap])
+    if has(input.tapped, "b"):
+        delete_event(my.pick)
+        pick_here()
+
+## Only modifiers are shown here. The other events of the song stay as they are.
+proc is_mine "is event %s a modifier?"(n) warp:
+    my.r = 0
+    if events.name[$n] == "Mod" or events.name[$n] == "ModReset":
+        my.r = 1
+
+proc pick_here "choose the event at the playhead"() warp:
+    if my.pick == 0 or my.pick > len(events.time) or abs(events.time[my.pick] - my.pos) > 2:
+        my.pick = 0
+        my.i = len(events.time)
+        repeat len(events.time):
+            is_mine(my.i)
+            if my.r == 1 and abs(events.time[my.i] - my.pos) < 2:
+                my.pick = my.i
+            my.i -= 1
+
+## Walks to the next or the last modifier. The playhead comes along.
+proc next_event "walk %s events further"(by) warp:
+    if not my.state == "stopped":
+        stop_music()
+    my.i = my.pick
+    if my.i == 0:
+        ## Nothing is chosen, so start from the playhead.
+        my.i = 1
+        until my.i > len(events.time) or events.time[my.i] > my.pos:
+            my.i += 1
+        if $by > 0:
+            my.i -= 1
+    my.i += $by
+    my.r = 0
+    until my.i < 1 or my.i > len(events.time) or my.r == 1:
+        is_mine(my.i)
+        if my.r == 1:
+            my.pick = my.i
+            my.pos = 0 + events.time[my.i]
+        my.i += $by
+
+proc add_event "add an event at %s: %s with %s %s %s %s %s"(time, name, v1, v2, v3, v4, v5) warp:
+    my.k = len(events.time) + 1
+    until my.k == 1 or not events.time[my.k - 1] > $time:
+        my.k -= 1
+    events.time.ins(my.k, $time)
+    events.name.ins(my.k, $name)
+    events.v1.ins(my.k, $v1)
+    events.v2.ins(my.k, $v2)
+    events.v3.ins(my.k, $v3)
+    events.v4.ins(my.k, $v4)
+    events.v5.ins(my.k, $v5)
+    my.pick = my.k
+
+proc delete_event "delete event %s"(n) warp:
+    events.time.del($n)
+    events.name.del($n)
+    events.v1.del($n)
+    events.v2.del($n)
+    events.v3.del($n)
+    events.v4.del($n)
+    events.v5.del($n)
+
+## The list has to stay sorted, so the event is taken out and put in again at the right place.
+proc move_event "move the chosen event to %s"(time) warp:
+    if $time >= 0 and $time <= song.length:
+        my.j = my.pick
+        add_event($time, events.name[my.j], events.v1[my.j], events.v2[my.j], events.v3[my.j], events.v4[my.j], events.v5[my.j])
+        if my.pick <= my.j:
+            my.j += 1
+        else:
+            my.pick -= 1
+        delete_event(my.j)
+        if my.drag == 0:
+            my.pos = 0 + events.time[my.pick]
+
+## Puts the five values of the chosen event into my.values: modifier, percent, beats, ease, side. A reset only has beats and an ease.
+proc read_values "read the values of the chosen event"() warp:
+    my.values[1] = events.v1[my.pick]
+    my.values[2] = events.v2[my.pick]
+    my.values[3] = 0 + events.v3[my.pick]
+    my.values[4] = events.v4[my.pick]
+    my.values[5] = events.v5[my.pick]
+    if events.name[my.pick] == "ModReset":
+        my.values[1] = "reset"
+        my.values[2] = "-"
+        my.values[3] = 0 + events.v1[my.pick]
+        my.values[4] = events.v2[my.pick]
+        my.values[5] = "-"
+    if my.values[4] == "":
+        my.values[4] = "linear"
+    if my.values[5] == "":
+        my.values[5] = "both"
+
+proc write_values "write the values back into the chosen event"() warp:
+    if my.values[1] == "reset":
+        events.name[my.pick] = "ModReset"
+        events.v1[my.pick] = my.values[3]
+        events.v2[my.pick] = my.values[4]
+        events.v3[my.pick] = ""
+        events.v4[my.pick] = ""
+        events.v5[my.pick] = ""
+    else:
+        if my.values[2] == "-":
+            my.values[2] = 100
+            my.values[5] = "both"
+        events.name[my.pick] = "Mod"
+        events.v1[my.pick] = my.values[1]
+        events.v2[my.pick] = my.values[2]
+        events.v3[my.pick] = my.values[3]
+        events.v4[my.pick] = my.values[4]
+        events.v5[my.pick] = my.values[5]
+
+proc change "change the chosen value by %s"(by) warp:
+    read_values()
+    if my.field == 1:
+        ## After the last modifier comes "reset", which brings all of them back to normal.
+        my.k = (find(mod.names, my.values[1]) + $by) % (len(mod.names) + 1)
+        if my.k == 0:
+            my.values[1] = "reset"
+        else:
+            my.values[1] = mod.names[my.k]
+    if my.field == 2 and not my.values[2] == "-":
+        my.values[2] = my.values[2] + $by * 10
+    if my.field == 3:
+        my.values[3] = my.values[3] + $by * 0.5
+        if my.values[3] < 0:
+            my.values[3] = 0
+    if my.field == 4:
+        my.values[4] = my.eases[(find(my.eases, my.values[4]) - 1 + $by) % len(my.eases) + 1]
+    if my.field == 5 and not my.values[5] == "-":
+        my.values[5] = my.sides[(find(my.sides, my.values[5]) - 1 + $by) % 3 + 1]
+    write_values()
+
+when bc "modchart editor: ask":
+    ## The pictures of this editor are clones. They must not ask too.
+    if my.id == 0:
+        if not my.state == "stopped":
+            stop_music()
+        read_values()
+        if my.field == 1:
+            ask "Which modifier? For example: drunk, reverse, reset"
+        if my.field == 2:
+            ask "How many percent? 0 is off"
+        if my.field == 3:
+            ask "How many beats does it take?"
+        if my.field == 4:
+            ask "Which ease? For example: linear, sineOut, elasticInOut"
+        if my.field == 5:
+            ask "For whom? both, player or opponent"
+        take_answer()
+        my.asking = 0
+
+proc take_answer "take the answer, if it makes sense"() warp:
+    if my.field == 1 and (answer() == "reset" or has(mod.names, answer())) or my.field == 4 and has(my.eases, answer()) or my.field == 5 and has(my.sides, answer()):
+        my.values[my.field] = answer()
+    ## Is it a number? Then adding 0 does not change it.
+    if my.field == 2 or my.field == 3:
+        if strlen(answer()) > 0 and 0 + answer() == answer():
+            my.values[my.field] = answer()
+    write_values()
+
+## Click an event on the timeline to choose it, pull it to move it. Click an empty place to go there.
+proc use_mouse "the mouse in the modchart editor"() warp:
+    if ui.click == 1:
+        if ui.mouse_y < my.bottom:
+            click_timeline()
+        elif ui.mouse_x > 122 and my.pick > 0:
+            my.i = round((screen.top - 32 - ui.mouse_y) / 12) + 1
+            if my.i > 0 and my.i < 6:
+                my.field = my.i
+    if mousedown():
+        if my.drag == 1 and my.pick > 0:
+            my.at = my.pos + ui.mouse_x / 32 * my.beat_ms
+            my.at = round(my.at / my.beat_ms * my.snaps[my.snap]) * my.beat_ms / my.snaps[my.snap]
+            if abs(my.at - events.time[my.pick]) > 1:
+                move_event(my.at)
+    else:
+        my.drag = 0
+
+proc click_timeline "click the timeline"() warp:
+    my.i = 1
+    my.k = 0
+    repeat len(my.found):
+        if abs(ui.mouse_y - my.found_y[my.i]) < 7 and ui.mouse_x > my.found_x[my.i] - 6 and ui.mouse_x < my.found_x[my.i] + 26:
+            my.k = my.found[my.i]
+        my.i += 1
+    if not my.state == "stopped":
+        stop_music()
+    if my.k > 0:
+        my.pick = my.k
+        my.drag = 1
+    else:
+        my.pos += ui.mouse_x / 32 * my.beat_ms
+        scroll(0)
+        pick_here()
+
+proc save_events "write the events into the song sprite"() warp:
+    edit.events.clear()
+    my.i = 1
+    repeat len(events.time):
+        my.word = join(round(events.time[my.i] * 100) / 100, " ", events.name[my.i])
+        add_word(events.v1[my.i])
+        add_word(events.v2[my.i])
+        add_word(events.v3[my.i])
+        add_word(events.v4[my.i])
+        add_word(events.v5[my.i])
+        edit.events.add(my.word)
+        my.i += 1
+    edit.save_id = song.id
+    bc "events: save"
+    my.saved = ui.clock
+
+proc add_word "add the word %s"(word) warp:
+    if strlen($word) > 0:
+        my.word = join(my.word, " ", $word)
+
+section "3. DRAWING" ""
+
+proc draw_event "draw the chosen event and the keys"() warp:
+    my.bottom = 0 - screen.top * 0.28 - 3
+    draw("help", -240, screen.top - 44, 100, 0, 0)
+    ## Long names are written smaller, so they end before the notes begin.
+    my.k = 62
+    if strlen(song.name) > 8:
+        my.k = 500 / strlen(song.name)
+    write(song.name, -234, screen.top - 14, my.k, "left", "bold")
+    write(join("beat ", floor(my.pos / my.beat_ms * 100) / 100), -234, screen.top - 27, 38, "left", "white")
+    write(join("grid 1/", my.snaps[my.snap] * 4), -234, screen.top - 37, 38, "left", "white")
+    if my.state == "seeking":
+        write("Loading the music...", 0, 0, 70, "center", "white")
+    if ui.clock - my.saved < 2:
+        write("Saved", 234, my.bottom + 10, 44, "right", "green")
+    if my.pick > 0:
+        draw("labels", 124, screen.top - 4, 100, 0, 0)
+        read_values()
+        my.y = screen.top - 32
+        my.i = 1
+        repeat 5:
+            my.style = "white"
+            if my.i == my.field:
+                my.style = "yellow"
+            if my.i == 2 and not my.values[2] == "-":
+                write(join(my.values[2], "%"), 236, my.y, 38, "right", my.style)
+            else:
+                write(my.values[my.i], 236, my.y, 38, "right", my.style)
+            my.y -= 12
+            my.i += 1
+    else:
+        draw("no event", 124, screen.top - 4, 100, 0, 0)
+    write_active()
+
+## The modifiers that do something at the playhead, with the numbers of the player.
+proc write_active "write the active modifiers"() warp:
+    my.y = screen.top - 98
+    my.i = 1
+    my.k = 0
+    repeat len(mod.names):
+        if my.k < 3 and not round(mod.values[my.i + len(mod.names)]) == 0:
+            write(join(mod.names[my.i], " ", round(mod.values[my.i + len(mod.names)])), 236, my.y, 38, "right", "cyan")
+            my.y -= 12
+            my.k += 1
+        my.i += 1
+
+## 32 units are one beat. The playhead stays in the middle.
+proc draw_timeline "draw the timeline"() warp:
+    draw("timeline", 0, my.bottom, 100, 0, 0)
+    draw("beats", 0 - my.pos / my.beat_ms * 32 % 128, my.bottom, 100, 0, 0)
+    my.i = ceil((my.pos / my.beat_ms - 7) / 4) * 4
+    repeat 4:
+        my.at = (my.i - my.pos / my.beat_ms) * 32
+        if my.i >= 0 and my.at < 228:
+            write(my.i, my.at + 3, my.bottom - 7, 32, "left", "dim")
+        my.i += 4
+    my.i = 1
+    repeat 6:
+        my.ends[my.i] = -999
+        my.i += 1
+    my.found.clear()
+    my.found_x.clear()
+    my.found_y.clear()
+    my.labels = 0
+    my.i = 1
+    until my.i > len(events.time) or events.time[my.i] > my.pos + my.beat_ms * 7.3:
+        is_mine(my.i)
+        if my.r == 1:
+            place_event(my.i)
+        my.i += 1
+    draw("playhead", 0, my.bottom, 100, 0, 0)
+
+## Every event is a dot with a tail that is as long as the event. Events at the same time are drawn below each other.
+proc place_event "place event %s on the timeline"(n) warp:
+    my.at = (events.time[$n] - my.pos) / my.beat_ms * 32
+    my.long = events.v3[$n]
+    my.word = events.v1[$n]
+    my.look = "both"
+    if has(my.sides, events.v5[$n]):
+        my.look = events.v5[$n]
+    if events.name[$n] == "ModReset":
+        my.long = events.v1[$n]
+        my.word = "reset"
+        my.look = "both"
+    my.end = my.at + my.long * 32
+    if my.end > -240:
+        my.j = 1
+        until my.j == 6 or my.ends[my.j] <= my.at:
+            my.j += 1
+        my.ends[my.j] = my.at + 10 + strlen(my.word) * 4.4
+        if my.end > my.ends[my.j]:
+            my.ends[my.j] = my.end + 2
+        my.y = my.bottom - 8 - my.j * 13
+        my.found.add($n)
+        my.found_x.add(my.at)
+        my.found_y.add(my.y)
+        draw_tail()
+        my.k = 0
+        if $n == my.pick:
+            my.k = 45
+        if my.at > -238:
+            draw(join("event ", my.look), my.at, my.y, 100, 0, my.k)
+            my.style = "white"
+            if $n == my.pick:
+                my.style = "yellow"
+            if my.labels < 14:
+                my.labels += 1
+                write(my.word, my.at + 7, my.y + 1, 32, "left", my.style)
+
+## A tail is made of long, middle and short pieces.
+proc draw_tail "draw the tail from my.at to my.end"() warp:
+    my.k = my.at
+    if my.k < -240:
+        my.k = -240
+    if my.end > 240:
+        my.end = 240
+    until my.end - my.k < 8:
+        my.long = 8
+        if my.end - my.k >= 32:
+            my.long = 32
+        if my.end - my.k >= 128:
+            my.long = 128
+        draw(join("tail ", my.long, " ", my.look), my.k, my.y, 100, 0, 0)
+        my.k += my.long

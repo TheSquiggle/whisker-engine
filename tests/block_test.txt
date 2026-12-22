@@ -1,0 +1,31 @@
+run 5
+shot 1.png
+answer Bob 123
+run 0.5
+shot 2.png
+tap space 0.3
+mouse 120.4 -30.6
+press 1
+run 0.1
+press 0
+run 0.1
+mouse 85 64
+press 1
+run 0.1
+press 0
+run 0.1
+mouse -100 -170
+press 1
+run 0.1
+press 0
+run 0.1
+mouse 120 20
+press 1
+run 0.1
+mouse 60 -20
+run 0.1
+press 0
+run 5
+shot 3.png
+sprites s1.txt
+vars v1.txt

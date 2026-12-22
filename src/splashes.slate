@@ -1,0 +1,81 @@
+section "SPLASHES" "Splashes for sick hits and the glow on long notes."
+local my.lane = 0
+local my.kind = ""
+local my.start = -9
+local my.seen = 0
+local my.frame = 0
+local my.variant = 1
+local my.was = 0
+llist dir.name = ["left", "down", "up", "right"]
+
+when bc "song: prepare":
+    if my.lane == 0:
+        make_clones()
+
+proc make_clones "one glow for every lane, one splash for every player lane"() warp:
+    my.kind = "cover"
+    repeat 8:
+        my.lane += 1
+        clone
+    my.kind = "splash"
+    my.lane = 4
+    repeat 4:
+        my.lane += 1
+        clone
+    my.lane = 0
+
+when clone:
+    my.seen = 0
+
+## The Notes sprite sends this as soon as it knows where the strums are.
+when bc "notes: show":
+    if my.lane > 0:
+        if my.kind == "splash":
+            show_splash()
+        else:
+            show_cover()
+
+when bc "frame: draw":
+    if not game.state == "play" and not game.state == "pause":
+        hide
+
+## strum.splash counts up on every sick hit. When it changes, the animation starts again.
+proc show_splash "show the splash"() warp:
+    if not strum.splash[my.lane] == my.seen:
+        my.seen = strum.splash[my.lane]
+        my.start = engine.clock
+        my.variant = rand(1, 2)
+    my.frame = 1 + floor((engine.clock - my.start) * 24)
+    if my.seen > 0 and my.frame < 5:
+        costume join("splash ", dir.name[my.lane - 4], " ", my.variant, " ", my.frame)
+        place(20)
+    else:
+        hide
+
+## strum.cover: 0 = nothing, 1 = holding, 2 = just finished
+proc show_cover "show the glow of a long note"() warp:
+    if not strum.cover[my.lane] == my.was:
+        my.was = strum.cover[my.lane]
+        my.start = engine.clock
+    my.frame = floor((engine.clock - my.start) * 24)
+    if my.was == 1 and opt.splashes == 1:
+        costume join("cover ", dir.name[(my.lane - 1) % 4 + 1], " ", my.frame % 4 + 1)
+        place(0)
+    elif my.was == 2 and my.frame < 8 and opt.splashes == 1:
+        costume join("end ", dir.name[(my.lane - 1) % 4 + 1], " ", my.frame + 1)
+        place(0)
+    else:
+        hide
+
+proc place "go to the strum, ghost %s"(ghost) warp:
+    setsize strum.size[my.lane]
+    goto strum.x[my.lane], strum.y[my.lane]
+    effect ghost $ghost + strum.ghost[my.lane]
+    show
+
+when bc "state: leave":
+    if my.lane > 0:
+        delclone
+
+when bc "layer 12 splashes":
+    raise(my.lane, 10)

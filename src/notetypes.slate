@@ -1,0 +1,27 @@
+section "1. NOTE TYPES" "Special notes. Use the name as the 4th word in a chart line, for example: 9600 5 0 hurt"
+
+## ADD YOUR NOTE TYPE HERE: copy one "note type" block and change it.
+##
+## health when hit / missed: percent of the bar, for example 5 or -20. Empty = like a normal note.
+## avoid: yes = the player must NOT hit it. Botplay and the opponent skip it.
+## ending: added to the animation name, for example -alt plays singLEFT-alt. none = no animation at all.
+## costumes: the start of the costume names in the Notes sprite. Empty = normal arrows.
+## hue and brightness: color effects for the arrows.
+when bc "mods: setup":
+    note_type("hurt", -15, "", "yes", "none", "", 100, -65)
+    note_type("alt", "", "", "no", "-alt", "", 0, 0)
+    note_type("silent", "", "", "no", "none", "", 0, 0)
+    note_type("heal", 12, 0, "no", "", "", 20, 35)
+
+proc note_type "note type %s | health when hit %s | when missed %s | avoid it? %s | animation ending %s | costumes %s | hue %s | brightness %s"(id, hit, miss, avoid, ending, look, hue, bright) warp:
+    types.id.add($id)
+    types.health_hit.add($hit)
+    types.health_miss.add($miss)
+    if $avoid == "yes":
+        types.avoid.add(1)
+    else:
+        types.avoid.add(0)
+    types.suffix.add($ending)
+    types.look.add($look)
+    types.hue.add($hue)
+    types.bright.add($bright)

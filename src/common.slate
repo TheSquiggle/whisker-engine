@@ -1,0 +1,34 @@
+## Writes text on the screen for this one frame. Call it every frame.
+## align: left, center or right
+## style: white, dim, a color such as yellow, red, green, cyan, blue, purple, pink, rose, or orange.
+## Add "bold" for the big menu letters and "wave" to make the letters dance: "bold pink", "bold wave".
+proc write "write %s at x: %s y: %s size: %s align: %s style: %s"(words, x, y, size, align, style) warp:
+    text.string.add($words)
+    text.x.add($x)
+    text.y.add($y)
+    text.size.add($size)
+    text.align.add($align)
+    text.style.add($style)
+    text.fade.add(draw.fade)
+
+## Draws a picture of the sprite "Engine//Paint" for this one frame. Call it every frame. Later pictures lie on top.
+## color: 0 is red, 100 is cyan, 200 is red again (the color effect of Scratch).
+## Want everything see-through? Set draw.fade (0 to 100) before you draw.
+proc paint "paint %s at x: %s y: %s size: %s angle: %s color: %s"(name, x, y, size, angle, hue) warp:
+    if draw.fade < 100 and $size > 0:
+        paint.name.add($name)
+        paint.x.add($x)
+        paint.y.add($y)
+        paint.size.add($size)
+        paint.angle.add($angle)
+        paint.hue.add($hue)
+        paint.fade.add(draw.fade)
+
+## Shows the health icon of a character for this one frame.
+proc show_icon "icon %s of %s at x: %s y: %s size: %s"(frame, id, x, y, size) warp:
+    icons.id.add($id)
+    icons.frame.add($frame)
+    icons.x.add($x)
+    icons.y.add($y)
+    icons.size.add($size)
+    icons.fade.add(draw.fade)

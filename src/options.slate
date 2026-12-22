@@ -1,0 +1,409 @@
+section "1. ALL OPTIONS" "Every option of the game is one 'option' block. Copy a block to add your own."
+
+## ADD AN OPTION: copy a block and change it.
+## kinds: toggle (on / off), number (with min, max and step), choice (texts separated by /, counted from 0), key (a control)
+## Your scripts can read any option: item (item # of "your key" in options.key) of options.value
+when bc "options: setup":
+    remember_values()
+    option("Gameplay", "ghost_tapping", "Ghost Tapping", "toggle", 1, 0, 1, 1, "", "Pressing a key with no note there does not count as a miss.")
+    option("Gameplay", "downscroll", "Downscroll", "toggle", 0, 0, 1, 1, "", "Notes fall down instead of rising up.")
+    option("Gameplay", "middlescroll", "Middlescroll", "toggle", 0, 0, 1, 1, "", "Your notes are in the middle of the screen.")
+    option("Gameplay", "scroll_speed", "Scroll Speed", "number", 0, 0, 4, 0.1, "", "0 uses the speed of the song. Anything else is always used.")
+    option("Gameplay", "offset", "Note Offset (ms)", "number", 0, -300, 300, 5, "", "Raise this if the notes arrive before the music.")
+    option("Gameplay", "modcharts", "Modcharts", "toggle", 1, 0, 1, 1, "", "Lets songs bend and move the notes.")
+    option("Gameplay", "hitsound", "Hit Sounds", "toggle", 0, 0, 1, 1, "", "A click on every note you hit.")
+    option("Controls", "bind1", "Left", "key", "left arrow", 1, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind2", "Down", "key", "down arrow", 2, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind3", "Up", "key", "up arrow", 3, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind4", "Right", "key", "right arrow", 4, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind5", "Left (2nd key)", "key", "d", 5, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind6", "Down (2nd key)", "key", "f", 6, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind7", "Up (2nd key)", "key", "j", 7, 0, 0, "", "Press Enter, then the new key.")
+    option("Controls", "bind8", "Right (2nd key)", "key", "k", 8, 0, 0, "", "Press Enter, then the new key.")
+    option("Visuals", "widescreen", "Widescreen", "choice", 0, 0, 1, 1, "Auto/On", "Auto fills a wide stage in TurboWarp. On also makes plain Scratch 16:9.")
+    option("Visuals", "cam_move", "Camera Follows Notes", "toggle", 1, 0, 1, 1, "", "The camera leans into the direction of the notes.")
+    option("Visuals", "score_text", "Score Text", "choice", 1, 0, 2, 1, "Simple/Full/Off", "Simple is the original look. Full adds misses and accuracy.")
+    option("Visuals", "time_bar", "Song Time", "choice", 1, 0, 3, 1, "Off/Bar/Time/Name", "Shown at the edge of the screen.")
+    option("Visuals", "judge_counter", "Judgement Counter", "toggle", 0, 0, 1, 1, "", "Counts sicks, goods, bads, combo and notes per second.")
+    option("Visuals", "show_ms", "Show Hit Timing", "toggle", 0, 0, 1, 1, "", "Shows how many milliseconds early or late you were.")
+    option("Visuals", "popups", "Rating Popups", "toggle", 1, 0, 1, 1, "", "The sick and good pictures.")
+    option("Visuals", "splashes", "Note Splashes", "toggle", 1, 0, 1, 1, "", "Splashes on sick hits and the glow on long notes.")
+    option("Visuals", "opponent_strums", "Opponent Notes", "toggle", 1, 0, 1, 1, "", "Shows the notes of the opponent.")
+    option("Visuals", "lane_cover", "Lane Darkness (%)", "number", 0, 0, 100, 10, "", "Darkens the background behind your notes.")
+    option("Visuals", "quant_colors", "Rhythm Colors", "toggle", 0, 0, 1, 1, "", "Colors notes by rhythm instead of direction.")
+    option("Visuals", "bar_colors", "Health Bar Colors", "choice", 0, 0, 1, 1, "Classic/Character", "Red and green, or the colors of the characters.")
+    option("Visuals", "cam_zoom", "Camera Bumps", "toggle", 1, 0, 1, 1, "", "The camera bumps to the beat.")
+    option("Visuals", "flashing", "Flashing Lights", "toggle", 1, 0, 1, 1, "", "Flashes, blinking and shaking. Turn this off if you are sensitive to it.")
+    option("Audio", "music", "Music Volume", "number", 100, 0, 100, 10, "", "")
+    option("Audio", "sfx", "Sound Volume", "number", 100, 0, 100, 10, "", "")
+    ## The section "Modifiers" is not in the options menu. It has its own screen: look at the sprite "Menus//Modifiers".
+    option("Modifiers", "rate", "Song Speed", "number", 1, 0.5, 2, 0.05, "", "The whole song, slower or faster. Slower songs do not count.")
+    option("Modifiers", "side", "Opponent Side", "toggle", 0, 0, 1, 1, "", "Sing the part of the opponent.")
+    option("Modifiers", "mirror", "Mirror", "toggle", 0, 0, 1, 1, "", "Swaps left with right and up with down.")
+    option("Modifiers", "shuffle", "Shuffle", "toggle", 0, 0, 1, 1, "", "Mixes the four lanes, different every time.")
+    option("Modifiers", "hidden", "Hidden", "toggle", 0, 0, 1, 1, "", "Notes fade out before they arrive.")
+    option("Modifiers", "drunk", "Drunk", "toggle", 0, 0, 1, 1, "", "The lanes sway from side to side.")
+    option("Modifiers", "tornado", "Tornado", "toggle", 0, 0, 1, 1, "", "Notes twist on their way.")
+    option("Modifiers", "mini", "Mini", "toggle", 0, 0, 1, 1, "", "Tiny notes.")
+    option("Modifiers", "drain", "Health Drain", "toggle", 0, 0, 1, 1, "", "You slowly lose health.")
+    option("Modifiers", "sudden_death", "Sudden Death", "toggle", 0, 0, 1, 1, "", "One miss and it is over.")
+    option("Modifiers", "practice", "Practice", "toggle", 0, 0, 1, 1, "", "You can not lose. Scores do not count.")
+    option("Modifiers", "botplay", "Botplay", "toggle", 0, 0, 1, 1, "", "The game plays itself. Scores do not count.")
+
+local my.i = 0
+local my.k = 0
+local my.state = "tabs"
+local my.row = 1
+local my.section = 1
+local my.word = ""
+local my.count = 0
+local my.y = 0
+local my.scroll = 0
+local my.x = 0
+local my.shown = 1
+local my.tab_shown = 1
+local my.switched = -9
+local my.switched_row = 0
+llist my.old_keys
+llist my.old_values
+llist my.sections
+llist my.rows
+
+## Options keep their value when the flag is clicked again. If you save the project, they are saved too.
+proc remember_values "remember the values that were set before"() warp:
+    my.old_keys.clear()
+    my.old_values.clear()
+    my.i = 1
+    repeat len(options.key):
+        my.old_keys.add(options.key[my.i])
+        my.old_values.add(options.value[my.i])
+        my.i += 1
+    options.key.clear()
+    options.name.clear()
+    options.section.clear()
+    options.kind.clear()
+    options.value.clear()
+    options.min.clear()
+    options.max.clear()
+    options.step.clear()
+    options.choices.clear()
+    options.help.clear()
+    my.sections.clear()
+
+proc option "option in %s | key %s | name %s | kind %s | normal value %s | min %s max %s step %s | choices %s | help %s"(section, key, name, kind, normal, min, max, step, choices, help) warp:
+    if not has(my.sections, $section) and not $section == "Modifiers":
+        my.sections.add($section)
+    options.section.add($section)
+    options.key.add($key)
+    options.name.add($name)
+    options.kind.add($kind)
+    if has(my.old_keys, $key):
+        options.value.add(my.old_values[find(my.old_keys, $key)])
+    else:
+        options.value.add($normal)
+    options.min.add($min)
+    options.max.add($max)
+    options.step.add($step)
+    options.choices.add($choices)
+    options.help.add($help)
+
+section "2. USING THE OPTIONS" "Copies every option into a variable, because reading a variable is much faster than searching a list."
+
+when bc "options: apply":
+    apply_options()
+
+proc value "read option %s"(key) warp:
+    my.k = options.value[find(options.key, $key)]
+
+proc apply_options "copy the options into variables"() warp:
+    value("ghost_tapping")
+    opt.ghost_tapping = my.k
+    value("downscroll")
+    opt.downscroll = my.k
+    value("middlescroll")
+    opt.middlescroll = my.k
+    value("scroll_speed")
+    opt.scroll_speed = my.k
+    value("offset")
+    opt.offset = my.k
+    value("modcharts")
+    opt.modcharts = my.k
+    value("hitsound")
+    opt.hitsound = my.k
+    value("score_text")
+    opt.score_text = my.k
+    value("time_bar")
+    opt.time_bar = my.k
+    value("judge_counter")
+    opt.judge_counter = my.k
+    value("show_ms")
+    opt.show_ms = my.k
+    value("popups")
+    opt.popups = my.k
+    value("splashes")
+    opt.splashes = my.k
+    value("opponent_strums")
+    opt.opponent_strums = my.k
+    value("lane_cover")
+    opt.lane_cover = my.k
+    value("quant_colors")
+    opt.quant_colors = my.k
+    value("bar_colors")
+    opt.bar_colors = my.k
+    value("cam_zoom")
+    opt.cam_zoom = my.k
+    value("flashing")
+    opt.flashing = my.k
+    value("music")
+    opt.music = my.k
+    value("sfx")
+    opt.sfx = my.k
+    value("practice")
+    play.practice = my.k
+    value("botplay")
+    play.botplay = my.k
+    value("side")
+    opt.side = my.k
+    value("rate")
+    opt.rate = my.k
+    value("widescreen")
+    opt.widescreen = my.k
+    value("cam_move")
+    opt.cam_move = my.k
+    value("mirror")
+    opt.mirror = my.k
+    value("shuffle")
+    opt.shuffle = my.k
+    value("drain")
+    opt.drain = my.k
+    value("sudden_death")
+    opt.sudden_death = my.k
+    find_multiplier()
+    my.i = 1
+    repeat 8:
+        value(join("bind", my.i))
+        binds[my.i] = my.k
+        my.i += 1
+
+## HARDER GIVES MORE POINTS: every modifier changes opt.multiplier. All points are multiplied with it.
+proc find_multiplier "work out the score multiplier"() warp:
+    opt.multiplier = opt.rate
+    if opt.shuffle == 1:
+        opt.multiplier += 0.05
+    if opt.drain == 1:
+        opt.multiplier += 0.15
+    if opt.sudden_death == 1:
+        opt.multiplier += 0.1
+    base_modifier("hidden", "hidden", 100, 0.1)
+    base_modifier("drunk", "drunk", 60, 0.1)
+    base_modifier("tornado", "tornado", 40, 0.15)
+    base_modifier("mini", "mini", 70, 0.05)
+    opt.multiplier = round(opt.multiplier * 100) / 100
+
+## These four are modchart modifiers that stay on for the whole song. mod.base holds them for both sides.
+proc base_modifier "option %s sets the modchart modifier %s to %s and adds %s points"(key, modifier, percent, bonus) warp:
+    value($key)
+    if my.k == 1:
+        opt.multiplier += $bonus
+        mod.base[find(mod.names, $modifier)] = $percent
+        mod.base[find(mod.names, $modifier) + len(mod.names)] = $percent
+    else:
+        mod.base[find(mod.names, $modifier)] = 0
+        mod.base[find(mod.names, $modifier) + len(mod.names)] = 0
+
+section "3. THE OPTIONS MENU" "The sections are on the left, the options of the chosen section on the right."
+
+when bc "state: enter":
+    if game.state == "options":
+        back.look = "color"
+        back.hue = 162
+        my.state = "tabs"
+        open_section(my.section)
+
+when bc "frame: draw":
+    if game.state == "options":
+        if my.state == "key":
+            wait_for_key()
+        else:
+            control()
+        draw_options()
+
+proc open_section "collect the options of section %s"(n) warp:
+    my.section = $n
+    my.row = 1
+    my.scroll = 0
+    my.rows.clear()
+    my.i = 1
+    repeat len(options.key):
+        if options.section[my.i] == my.sections[my.section]:
+            my.rows.add(my.i)
+        my.i += 1
+
+proc control "keys and mouse of the options"() warp:
+    if my.state == "tabs":
+        if ui.up == 1 or ui.down == 1:
+            open_section((my.section - 1 + ui.down - ui.up) % len(my.sections) + 1)
+            sound("scroll")
+        if ui.accept == 1 or ui.right == 1:
+            my.state = "rows"
+            sound("scroll")
+        if ui.back == 1:
+            sound("cancel")
+            open(options.back_to)
+    else:
+        if ui.up == 1 or ui.down == 1:
+            my.row = (my.row - 1 + ui.down - ui.up) % len(my.rows) + 1
+            sound("scroll")
+        change_option(my.rows[my.row])
+        if ui.back == 1:
+            sound("cancel")
+            my.state = "tabs"
+    use_mouse()
+
+proc use_mouse "the mouse in the options"() warp:
+    if ui.mouse_x < -112:
+        my.i = round((62 - ui.mouse_y) / 34) + 1
+        if ui.click == 1 and my.i > 0 and my.i <= len(my.sections):
+            open_section(my.i)
+            my.state = "tabs"
+            sound("scroll")
+    else:
+        my.i = round((66 - ui.mouse_y) / 23 + my.scroll) + 1
+        if my.i > 0 and my.i <= len(my.rows) and ui.mouse_y < 78 and ui.mouse_y > -96:
+            if ui.mouse_moved == 1 and my.state == "rows":
+                my.row = my.i
+            if ui.click == 1:
+                my.state = "rows"
+                my.row = my.i
+                click_option(my.rows[my.row])
+
+proc click_option "option %s was clicked"(n) warp:
+    if options.kind[$n] == "number":
+        ## The slider goes from x = 96 to x = 180.
+        set_option($n, round((options.min[$n] + (ui.mouse_x - 96) / 84 * (options.max[$n] - options.min[$n])) / options.step[$n]) * options.step[$n])
+    elif options.kind[$n] == "toggle":
+        set_option($n, 1 - options.value[$n])
+    elif options.kind[$n] == "choice":
+        set_option($n, (options.value[$n] + 1) % (options.max[$n] + 1))
+    else:
+        ask_for_key()
+
+proc change_option "let the player change option %s"(n) warp:
+    if options.kind[$n] == "toggle":
+        if ui.accept == 1 or ui.left == 1 or ui.right == 1:
+            set_option($n, 1 - options.value[$n])
+    elif options.kind[$n] == "key":
+        if ui.accept == 1:
+            ask_for_key()
+    elif ui.left == 1:
+        set_option($n, options.value[$n] - options.step[$n])
+    elif ui.right == 1:
+        set_option($n, options.value[$n] + options.step[$n])
+    elif ui.accept == 1 and options.kind[$n] == "choice":
+        set_option($n, (options.value[$n] + 1) % (options.max[$n] + 1))
+
+proc set_option "set option %s to %s"(n, value) warp:
+    my.k = round($value * 100) / 100
+    if my.k > options.max[$n]:
+        my.k = options.max[$n]
+    if my.k < options.min[$n]:
+        my.k = options.min[$n]
+    options.value[$n] = my.k
+    my.switched = ui.clock
+    my.switched_row = $n
+    sound("scroll")
+    apply_options()
+
+proc ask_for_key "ask for a new key"() warp:
+    sound("scroll")
+    input.last_key = ""
+    my.state = "key"
+
+proc wait_for_key "wait for the new key"() warp:
+    if not input.last_key == "" and not input.last_key == "enter":
+        ## When another control already uses this key, the two swap.
+        my.k = find(binds, input.last_key)
+        if my.k > 0:
+            options.value[find(options.key, join("bind", my.k))] = options.value[my.rows[my.row]]
+        options.value[my.rows[my.row]] = input.last_key
+        sound("confirm")
+        apply_options()
+        my.state = "rows"
+
+proc draw_options "draw the options"() warp:
+    ## The highlights glide from item to item.
+    my.shown += (my.row - my.shown) * ease.fast
+    my.tab_shown += (my.section - my.tab_shown) * ease.fast
+    back.hue = 134 + my.section * 14
+    back.move = my.section * 12 + my.row * 3
+    slide(1)
+    if my.state == "tabs":
+        paint_chosen("tab on", -174 - 160 * ui.slide, 62 - (my.tab_shown - 1) * 34, 100 + 3 * menu.pulse, back.shown)
+    my.i = 1
+    repeat len(my.sections):
+        slide(my.i)
+        if not my.i == my.section:
+            paint("tab", -178 - 160 * ui.slide, 62 - (my.i - 1) * 34, 92, 0, 0)
+        elif not my.state == "tabs":
+            paint("tab on 1", -174 - 160 * ui.slide, 62 - (my.i - 1) * 34, 100, 0, back.shown)
+        write(my.sections[my.i], -176 - 160 * ui.slide, 62 - (my.i - 1) * 34, 60, "center", "bold")
+        my.i += 1
+    slide(3)
+    paint("panel wide", 66 + 420 * ui.slide, -9, 103, 0, back.shown)
+    ## The list scrolls when it is longer than the panel.
+    my.count = 0
+    if my.row > 6:
+        my.count = my.row - 6
+        if my.count > len(my.rows) - 7:
+            my.count = len(my.rows) - 7
+    my.scroll += (my.count - my.scroll) * ease.fast
+    if my.state == "rows" or my.state == "key":
+        paint("row on", 68 + 420 * ui.slide, 66 - (my.shown - 1 - my.scroll) * 23, 92, 0, back.shown)
+    my.i = 1
+    repeat len(my.rows):
+        my.y = 66 - (my.i - 1 - my.scroll) * 23
+        if my.y < 72 and my.y > -80:
+            draw_option(my.rows[my.i], my.y, 420 * ui.slide)
+        my.i += 1
+    my.word = options.help[my.rows[my.row]]
+    if my.state == "tabs":
+        my.word = "Up and down: section    Enter: open    X: back"
+    if my.state == "key":
+        my.word = "Press the new key. Letters, numbers, arrows and space work."
+    strips("OPTIONS", "", my.word, back.shown)
+
+proc draw_option "draw option %s at y: %s, x moved by %s"(n, y, x) warp:
+    write(options.name[$n], $x - 74, $y, 48, "left", "white")
+    my.k = options.value[$n]
+    if options.kind[$n] == "toggle":
+        my.word = "check off"
+        if my.k == 1:
+            my.word = "check on"
+            ## The check mark draws itself right after switching.
+            if $n == my.switched_row and ui.clock - my.switched < 0.4:
+                my.word = join("check ", 1 + floor((ui.clock - my.switched) * 12.4))
+        paint(my.word, $x + 192, $y - 1, 42, 0, 0)
+    elif options.kind[$n] == "number":
+        my.x = (options.value[$n] - options.min[$n]) / (options.max[$n] - options.min[$n])
+        paint("slider", $x + 138, $y, 92, 0, 0)
+        paint("knob", $x + 96 + 84 * my.x, $y, 82, 0, 0)
+        write(my.k, $x + 212, $y, 46, "right", "white")
+    elif options.kind[$n] == "choice":
+        pick_choice(options.choices[$n], options.value[$n])
+        write(my.k, $x + 210, $y, 48, "right", "yellow")
+    else:
+        if my.state == "key" and $n == my.rows[my.row]:
+            my.k = "..."
+        write(my.k, $x + 210, $y, 48, "right", "cyan")
+
+## Finds text number n in "Off/Bar/Time".
+proc pick_choice "from %s take number %s"(choices, n) warp:
+    my.k = ""
+    my.count = 0
+    options.letter = 1
+    repeat strlen($choices):
+        if letter(options.letter, $choices) == "/":
+            my.count += 1
+        elif my.count == $n:
+            my.k = join(my.k, letter(options.letter, $choices))
+        options.letter += 1

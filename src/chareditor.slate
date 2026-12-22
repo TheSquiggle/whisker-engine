@@ -1,0 +1,197 @@
+section "CHARACTER EDITOR" "Line up the animations of a character, change their speed, size and camera position. Everything is written into the lists of the character sprite."
+local my.i = 0
+local my.step = 1
+local my.mode = "animation"
+local my.dx = 0
+local my.dy = 0
+local my.drag = 0
+local my.mx = 0
+local my.my = 0
+local my.word = ""
+local my.saved = 0
+local my.top = 0
+local my.rows = 11
+local my.home_x = ""
+local my.home_y = ""
+local my.y = 0
+
+when bc "mods: setup":
+    editors.ready.add("character editor")
+
+when bc "state: enter":
+    if game.state == "character editor":
+        if not has(characters.id, edit.id):
+            edit.id = characters.id[1]
+        back.look = "dark"
+        open_character()
+
+proc open_character "open the character edit.id"() warp:
+    edit.row = 1
+    edit.zoom = 0.8
+    edit.start = engine.clock
+    my.mode = "animation"
+    my.home_y = ""
+    bc "editor: open character"
+    bc "editor: show character"
+
+when bc "frame: draw":
+    if game.state == "character editor" and my.id == 0:
+        if len(edit.names) > 0:
+            if my.home_y == "":
+                my.home_x = edit.place[1]
+                my.home_y = edit.place[2]
+            read_keys()
+            drag_with_mouse()
+            draw_panel()
+            write_panel()
+
+proc draw_panel "draw the panel, the help and the cross"() warp:
+    clear_drawing()
+    draw("floor", 85, 45 - screen.top, 100, 45, 0)
+    draw("side", -240, 0, 100, 0, 0)
+    draw("help", 132, screen.top - 5, 82, 0, 0)
+    ## The cross marks the spot the camera looks at.
+    if my.mode == "camera":
+        draw("cross", 85 + edit.place[4] * edit.zoom, 45 - screen.top + edit.place[5] * edit.zoom, 110, 0, 0)
+    else:
+        draw("cross", 85 + edit.place[4] * edit.zoom, 45 - screen.top + edit.place[5] * edit.zoom, 80, 55, 0)
+    show_drawing()
+
+proc write_panel "write the panel on the left"() warp:
+    write(edit.id, -230, screen.top - 18, 90, "left", "bold")
+    ## The list scrolls so that the chosen row stays visible. A wide screen has room for fewer rows.
+    my.rows = floor((screen.top * 2 - 140) / 14)
+    my.top = 0
+    if edit.row > my.rows - 1:
+        my.top = edit.row - my.rows + 1
+    my.i = my.top + 1
+    repeat my.rows:
+        if my.i <= len(edit.names):
+            my.word = "white"
+            if my.i == edit.row:
+                my.word = "yellow"
+            write(edit.names[my.i], -230, screen.top - 28 - (my.i - my.top) * 14, 40, "left", my.word)
+            write(join(edit.x[my.i], ", ", edit.y[my.i]), -74, screen.top - 28 - (my.i - my.top) * 14, 36, "right", my.word)
+        my.i += 1
+    my.y = 82 - screen.top
+    panel_line(join("Speed ", edit.fps[edit.row], " fps"), "white")
+    if edit.loop[edit.row] == 1:
+        panel_line("Loops: yes", "white")
+    else:
+        panel_line("Loops: no", "white")
+    panel_line(join("Moving: ", my.mode), "yellow")
+    panel_line(join("Step ", my.step), "white")
+    panel_line(join("Size ", edit.place[3], "    Zoom ", edit.zoom), "white")
+    if engine.clock - my.saved < 2 and my.saved > 0:
+        write("Saved", 232, 14 - screen.top, 60, "right", "white")
+
+proc panel_line "next line: %s in %s"(words, style) warp:
+    write($words, -230, my.y, 40, "left", $style)
+    my.y -= 14
+
+proc read_keys "keys of the character editor"() warp:
+    if has(input.tapped, "w"):
+        edit.row = (edit.row - 2) % len(edit.names) + 1
+        edit.start = engine.clock
+    if has(input.tapped, "s"):
+        edit.row = edit.row % len(edit.names) + 1
+        edit.start = engine.clock
+    if has(input.tapped, "space"):
+        edit.start = engine.clock
+    if has(input.tapped, "l"):
+        edit.loop[edit.row] = 1 - edit.loop[edit.row]
+        edit.start = engine.clock
+    if has(input.tapped, "m"):
+        edit.fps[edit.row] = edit.fps[edit.row] + 1
+    if has(input.tapped, "n") and edit.fps[edit.row] > 1:
+        edit.fps[edit.row] = edit.fps[edit.row] - 1
+    if has(input.tapped, "t"):
+        if my.step == 1:
+            my.step = 5
+        elif my.step == 5:
+            my.step = 0.5
+        else:
+            my.step = 1
+    if has(input.tapped, "o"):
+        if my.mode == "animation":
+            my.mode = "whole character"
+        elif my.mode == "whole character":
+            my.mode = "camera"
+        else:
+            my.mode = "animation"
+    if has(input.tapped, "1") and edit.place[3] > 0.1:
+        resize(round(edit.place[3] * 20 - 1) / 20)
+    if has(input.tapped, "2"):
+        resize(round(edit.place[3] * 20 + 1) / 20)
+    if has(input.tapped, "3") and edit.zoom > 0.3:
+        edit.zoom = round(edit.zoom * 10 - 1) / 10
+    if has(input.tapped, "4") and edit.zoom < 2:
+        edit.zoom = round(edit.zoom * 10 + 1) / 10
+    if has(input.tapped, "r"):
+        reset_position()
+    my.dx = 0
+    my.dy = 0
+    if has(input.tapped, "left arrow"):
+        my.dx = 0 - my.step
+    if has(input.tapped, "right arrow"):
+        my.dx = my.step
+    if has(input.tapped, "up arrow"):
+        my.dy = my.step
+    if has(input.tapped, "down arrow"):
+        my.dy = 0 - my.step
+    if not (my.dx == 0 and my.dy == 0):
+        move(my.dx, my.dy)
+    if has(input.tapped, "enter"):
+        save_character()
+    if has(input.tapped, "q") or has(input.tapped, "e"):
+        save_character()
+        my.i = find(characters.id, edit.id)
+        if has(input.tapped, "e"):
+            edit.id = characters.id[my.i % len(characters.id) + 1]
+        else:
+            edit.id = characters.id[(my.i - 2) % len(characters.id) + 1]
+        open_character()
+    if ui.back == 1:
+        save_character()
+        game.next = "editors"
+        bc "state: change"
+
+proc save_character "write the changes into the character sprite"() warp:
+    edit.save_id = edit.id
+    bc "editor: save character"
+    my.saved = engine.clock
+
+## The centre point is in the middle of the body, so a bigger character also has to move up to keep its feet on the floor.
+proc resize "make the character %s times as big, feet stay on the floor"(size) warp:
+    edit.place[2] = round(edit.place[2] * $size / edit.place[3] * 10) / 10
+    edit.place[3] = $size
+
+proc reset_position "put the chosen thing back"() warp:
+    if my.mode == "animation":
+        edit.x[edit.row] = 0
+        edit.y[edit.row] = 0
+    elif my.mode == "whole character":
+        ## Back to where it was when the editor opened this character.
+        edit.place[1] = my.home_x
+        edit.place[2] = my.home_y
+
+proc move "move the chosen thing by x: %s y: %s"(x, y) warp:
+    if my.mode == "animation":
+        edit.x[edit.row] = round((edit.x[edit.row] + $x) * 10) / 10
+        edit.y[edit.row] = round((edit.y[edit.row] + $y) * 10) / 10
+    elif my.mode == "whole character":
+        edit.place[1] = round((edit.place[1] + $x) * 10) / 10
+        edit.place[2] = round((edit.place[2] + $y) * 10) / 10
+    else:
+        edit.place[4] = round((edit.place[4] + $x) * 10) / 10
+        edit.place[5] = round((edit.place[5] + $y) * 10) / 10
+
+proc drag_with_mouse "drag with the mouse"() warp:
+    if mousedown() and (my.drag == 1 or ui.mouse_x > -60):
+        if my.drag == 1:
+            move((ui.mouse_x - my.mx) / edit.zoom, (ui.mouse_y - my.my) / edit.zoom)
+        my.drag = 1
+        my.mx = ui.mouse_x
+        my.my = ui.mouse_y
+    else:
+        my.drag = 0

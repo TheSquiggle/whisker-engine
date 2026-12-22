@@ -1,0 +1,77 @@
+section "STRUMS" "The eight grey arrows at the top. This sprite only shows what the Notes sprite worked out."
+local my.lane = 0
+local my.look = ""
+local my.age = 0
+local my.pressed_at = -9
+local my.auto = 0
+llist dir.name = ["left", "down", "up", "right"]
+
+when bc "song: prepare":
+    if my.lane == 0:
+        make_clones()
+
+when bc "modchart: prepare":
+    if my.lane == 0:
+        make_clones()
+
+proc make_clones "make the eight arrows"() warp:
+    repeat 8:
+        my.lane += 1
+        clone
+    my.lane = 0
+
+## The Notes sprite sends this as soon as it knows where the strums are.
+when bc "notes: show":
+    if my.lane > 0:
+        choose_look()
+        show_strum()
+
+when bc "frame: draw":
+    if not game.state == "play" and not game.state == "pause" and not game.state == "modchart editor":
+        hide
+
+## static = resting, press = key down but no note, confirm = lit up by a note
+proc choose_look "choose the picture"() warp:
+    ## Botplay lights up the strums by itself, and so does the Modchart Editor.
+    my.auto = play.botplay
+    if game.state == "modchart editor":
+        my.auto = 1
+    my.age = engine.clock - strum.hit_at[my.lane]
+    if my.lane > 4 and my.auto == 0 and input.held[my.lane - 4] == 1:
+        if my.pressed_at < 0:
+            my.pressed_at = engine.clock
+        if strum.hit_at[my.lane] >= my.pressed_at - 0.05:
+            confirm()
+        else:
+            my.look = join("press ", dir.name[my.lane - 4], " ", 1 + floor((engine.clock - my.pressed_at) * 24))
+            if engine.clock - my.pressed_at > 0.16:
+                my.look = join("press ", dir.name[my.lane - 4], " 4")
+    else:
+        my.pressed_at = -9
+        if my.age < 0.15 and (my.lane < 5 or my.auto == 1):
+            confirm()
+        else:
+            my.look = join("static ", dir.name[(my.lane - 1) % 4 + 1], " 1")
+
+proc confirm "light up"() warp:
+    my.look = join("confirm ", dir.name[(my.lane - 1) % 4 + 1], " ", 1 + floor(my.age * 24))
+    if my.age > 0.16:
+        my.look = join("confirm ", dir.name[(my.lane - 1) % 4 + 1], " 4")
+
+proc show_strum "show the strum"() warp:
+    costume my.look
+    setsize strum.size[my.lane]
+    point strum.angle[my.lane] + 90
+    goto strum.x[my.lane], strum.y[my.lane]
+    effect ghost strum.ghost[my.lane]
+    if strum.ghost[my.lane] >= 100 or abs(ypos() - strum.y[my.lane]) > 1 or abs(xpos() - strum.x[my.lane]) > 1:
+        hide
+    else:
+        show
+
+when bc "state: leave":
+    if my.lane > 0:
+        delclone
+
+when bc "layer 10 strums":
+    raise(my.lane, 9)

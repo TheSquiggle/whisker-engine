@@ -1,0 +1,11 @@
+section "SOUND EFFECTS" "To play a sound from any sprite: set sfx.name to the name of a sound in this sprite, then broadcast 'sfx: play'."
+when bc "sfx: play":
+    if sfx.name == "miss":
+        play join("miss ", rand(1, 3))
+        vol opt.sfx * 0.5
+    elif contains(sfx.name, "intro "):
+        play sfx.name
+        vol opt.sfx * 0.6
+    else:
+        play sfx.name
+        vol opt.sfx

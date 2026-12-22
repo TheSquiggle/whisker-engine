@@ -1,0 +1,153 @@
+section "CARD MENUS" "Big cards you flip through. The play menu and the editor menu are both made with this sprite."
+local my.i = 0
+local my.x = 0
+local my.y = 0
+local my.k = 0
+local my.size = 0
+local my.shown = 1
+local my.chosen = 0
+llist card.words
+llist card.pictures
+llist card.hues
+llist card.help
+llist card.screens
+llist card.modes
+llist card.size
+
+when bc "state: enter":
+    if game.state == "play menu" or game.state == "editors":
+        fill_cards()
+        back.look = "color"
+        my.chosen = 0
+        if cards.row > len(card.words):
+            cards.row = 1
+        my.shown = cards.row + 1.5
+        back.hue = card.hues[cards.row]
+
+## ADD A CARD: copy one "card" block. The picture "story" is the costume "pic story" of the sprite "Engine//Paint".
+proc fill_cards "write down the cards of this menu"() warp:
+    card.words.clear()
+    card.pictures.clear()
+    card.hues.clear()
+    card.help.clear()
+    card.screens.clear()
+    card.modes.clear()
+    card.size.clear()
+    if game.state == "play menu":
+        card("STORY", "story", 28, "Play a whole week, one song after the other.", "story menu", "story")
+        card("FREEPLAY", "freeplay", 130, "Any song, any difficulty.", "freeplay", "freeplay")
+        card("MARATHON", "marathon", 72, "Pick your songs and play them all in a row.", "freeplay", "marathon")
+        card("ENDLESS", "endless", 104, "One song on repeat, faster every lap.", "freeplay", "endless")
+        card("SURVIVAL", "survival", 0, "Random songs. Hits give you time, misses take it away.", "play", "survival")
+        card("MODIFIERS", "modifiers", 162, "Bend the rules. Harder ones raise your score.", "modifiers", "")
+    else:
+        editor_card("CHARTS", "charts", 184, "Place notes and events.", "chart editor", "chart")
+        editor_card("MODCHARTS", "modcharts", 150, "Bend the notes and see it right away.", "modchart editor", "chart")
+        editor_card("CHARACTERS", "characters", 104, "Line up animations, speed and size.", "character editor", "")
+        editor_card("STAGES", "stages", 130, "Build the place where it all happens.", "stage editor", "")
+        editor_card("WEEKS", "weeks", 28, "Songs, title and characters of the story menu.", "week editor", "")
+        editor_card("SONGS", "songs", 72, "Title, BPM, characters, stage and speed.", "song editor", "")
+
+## An editor only gets a card when its sprite is in the project. So you can delete the editors when your game is finished, which makes the project file a lot smaller.
+proc editor_card "editor card %s | picture %s | color %s | help %s | opens the screen %s | game mode %s"(words, picture, hue, help, screen, mode) warp:
+    if has(editors.ready, $screen):
+        card($words, $picture, $hue, $help, $screen, $mode)
+
+proc card "card %s | picture %s | color %s | help %s | opens the screen %s | game mode %s"(words, picture, hue, help, screen, mode) warp:
+    card.words.add($words)
+    card.pictures.add($picture)
+    card.hues.add($hue)
+    card.help.add($help)
+    card.screens.add($screen)
+    card.modes.add($mode)
+    ## Long words are written smaller, so they fit on the card.
+    measure_bold($words)
+    if tool.w > 118:
+        card.size.add(8800 / tool.w)
+    else:
+        card.size.add(74)
+
+when bc "frame: draw":
+    if game.state == "play menu" or game.state == "editors":
+        control()
+        draw_cards()
+
+proc control "keys and mouse of the cards"() warp:
+    if my.chosen == 0:
+        if ui.left == 1 or ui.right == 1 or ui.up == 1 or ui.down == 1:
+            choose((cards.row - 1 + ui.right + ui.down - ui.left - ui.up) % len(card.words) + 1)
+        if ui.click == 1 and abs(ui.mouse_y) < 95:
+            ## A click on the card in the middle opens it, a click on another one brings it to the middle.
+            my.i = cards.row + round(ui.mouse_x / 112)
+            if my.i == cards.row:
+                ui.accept = 1
+            elif my.i > 0 and my.i <= len(card.words):
+                choose(my.i)
+        if ui.back == 1:
+            sound("cancel")
+            cards.row = 1
+            open("main menu")
+        elif ui.accept == 1:
+            sound("confirm")
+            my.chosen = ui.clock
+    elif ui.clock - my.chosen > 0.45 and game.locked == 0:
+        open_card()
+
+proc choose "choose card %s"(n) warp:
+    cards.row = $n
+    back.hue = card.hues[cards.row]
+    back.move = cards.row * 9
+    sound("scroll")
+
+proc open_card "open the chosen card"() warp:
+    if strlen(card.modes[cards.row]) > 0:
+        game.mode = card.modes[cards.row]
+    if game.mode == "survival":
+        ## Survival starts right away with a random song.
+        song.level = menu.level
+        song.id = songs.id[rand(1, len(songs.id))]
+        bc "run: reset"
+    options.back_to = "play menu"
+    open(card.screens[cards.row])
+
+proc draw_cards "draw the cards"() warp:
+    ## my.shown glides to the chosen card, and all cards follow it.
+    my.shown += (cards.row - my.shown) * ease.mid
+    ## The cards that are far away are drawn first, so the chosen one lies on top.
+    my.k = len(card.words) - 1
+    repeat len(card.words):
+        if cards.row + my.k <= len(card.words):
+            draw_card(cards.row + my.k)
+        if my.k > 0 and cards.row - my.k > 0:
+            draw_card(cards.row - my.k)
+        my.k -= 1
+    if game.state == "editors":
+        if engine.exe == 1:
+            strips("EDITORS", "Saved in mods/My Edits", card.help[cards.row], back.shown)
+        else:
+            strips("EDITORS", "Save the project afterwards", card.help[cards.row], back.shown)
+    else:
+        strips("PLAY", "", card.help[cards.row], back.shown)
+    slide(4)
+    paint("pointer", 222 + 60 * ui.slide, 0, 120 + 16 * menu.pulse, 0, back.shown)
+    paint("pointer", -222 - 60 * ui.slide, 0, 120 + 16 * menu.pulse, 180, back.shown)
+
+proc draw_card "draw card %s"(n) warp:
+    my.x = ($n - my.shown) * 112
+    my.size = 100 - abs($n - my.shown) * 16
+    if my.size < 60:
+        my.size = 60
+    slide(abs($n - cards.row) + 1)
+    my.y = -260 * ui.slide + 3 * sin(ui.clock * 90 + $n * 70) - 2
+    if $n == cards.row:
+        if my.chosen > 0:
+            my.size = 100 + 16 * (1 - exp(-10 * (ui.clock - my.chosen)))
+        paint_chosen("card on", my.x, my.y, my.size + 2 * menu.pulse, card.hues[$n])
+        paint(join("pic ", card.pictures[$n]), my.x + 4, my.y + 27, (94 + 8 * menu.pulse) * my.size / 100, 5 * sin(menu.beat * 180), 0)
+        write(card.words[$n], my.x - 4, my.y - 60 * my.size / 100, card.size[$n] * my.size / 100, "center", "bold")
+    elif abs(my.x) < 330:
+        if my.chosen > 0:
+            my.y -= (ui.clock - my.chosen) * (ui.clock - my.chosen) * 900
+        paint("card", my.x, my.y, my.size, 0, card.hues[$n])
+        paint(join("pic ", card.pictures[$n]), my.x + 4, my.y + 27 * my.size / 100, 80 * my.size / 100, 0, 0)
+        write(card.words[$n], my.x - 4, my.y - 60 * my.size / 100, card.size[$n] * 0.92 * my.size / 100, "center", "bold")

@@ -1,0 +1,238 @@
+section "1. READING KEYS" "Turns raw keys into simple yes/no values. input.pressed and input.held are the four note lanes (left, down, up, right). ui.* is for menus."
+local my.i = 0
+local my.key = ""
+local my.down = 0
+local my.repeat_at = 0
+local my.mouse = 0
+local my.old_x = 0
+local my.old_y = 0
+llist my.was = [0, 0, 0, 0]
+llist my.since = [0, 0, 0, 0]
+llist my.ui_was = [0, 0, 0, 0, 0, 0, 0]
+llist my.ui_now = [0, 0, 0, 0, 0, 0, 0]
+
+when bc "frame: input":
+    read_lanes()
+    read_menu_keys()
+    ## input.tapped holds the names of all keys tapped since the last frame. The editors use it.
+    input.tapped.clear()
+    until len(input.queue) == 0:
+        input.tapped.add(input.queue[1])
+        input.queue.del(1)
+
+## Each lane has two keys: binds 1-4 are the main keys, binds 5-8 the second ones.
+## The queue holds keys that were tapped BETWEEN two frames, so very fast taps still count at 30 FPS.
+proc read_lanes "read the four note lanes"() warp:
+    my.i = 1
+    repeat 4:
+        my.down = 0
+        if key(binds[my.i]) or key(binds[my.i + 4]):
+            my.down = 1
+        input.pressed[my.i] = 0
+        if my.down == 1 and my.was[my.i] == 0:
+            input.pressed[my.i] = 1
+        elif has(input.queue, binds[my.i]) or has(input.queue, binds[my.i + 4]):
+            ## A held key also repeats by itself after a moment, so only a young press can be a real second tap.
+            if my.was[my.i] == 0 or engine.last_timer - my.since[my.i] < 0.2:
+                input.pressed[my.i] = 1
+        if input.pressed[my.i] == 1:
+            my.since[my.i] = engine.last_timer
+        my.was[my.i] = my.down
+        input.held[my.i] = my.down
+        my.i += 1
+
+proc read_menu_keys "read the menu keys and the mouse"() warp:
+    ui_key(1, "left arrow", "a")
+    ui_key(2, "right arrow", "d")
+    ui_key(3, "up arrow", "w")
+    ui_key(4, "down arrow", "s")
+    ui_key(5, "enter", "space")
+    ## Only TurboWarp knows the escape key. Plain Scratch would mistake it for the letter E.
+    if engine.turbowarp == 1:
+        ui_key(6, "x", "escape")
+    else:
+        ui_key(6, "x", "x")
+    if has(binds, "p"):
+        ui_key(7, "enter", "enter")
+    else:
+        ui_key(7, "enter", "p")
+    ui.left = my.ui_now[1]
+    ui.right = my.ui_now[2]
+    ui.up = my.ui_now[3]
+    ui.down = my.ui_now[4]
+    ui.accept = my.ui_now[5]
+    ui.back = my.ui_now[6]
+    ui.menu = my.ui_now[7]
+    ui.click = 0
+    if mousedown():
+        if my.mouse == 0:
+            ui.click = 1
+        my.mouse = 1
+    else:
+        my.mouse = 0
+    ## The mouse in the same numbers the menus use for drawing. ui.mouse_moved is 1 on every frame the mouse was really moved.
+    ui.mouse_moved = 0
+    if abs(mousex() - my.old_x) + abs(mousey() - my.old_y) > 1:
+        ui.mouse_moved = 1
+        my.old_x = mousex()
+        my.old_y = mousey()
+    ui.mouse_x = mousex() / ui.scale + ui.x
+    ui.mouse_y = mousey() / ui.scale + ui.y
+    ## No menu may react while a screen is changing.
+    if game.locked == 1:
+        ui.left = 0
+        ui.right = 0
+        ui.up = 0
+        ui.down = 0
+        ui.accept = 0
+        ui.back = 0
+        ui.menu = 0
+        ui.click = 0
+        ui.mouse_moved = 0
+
+## Gives 1 on the frame the key goes down. Arrow keys repeat while they are held, for scrolling long lists.
+proc ui_key "menu key %s is %s or %s"(slot, a, b) warp:
+    my.down = 0
+    if key($a) or key($b) or has(input.queue, $a) or has(input.queue, $b):
+        my.down = 1
+    my.ui_now[$slot] = 0
+    if my.down == 1:
+        if my.ui_was[$slot] == 0:
+            my.ui_now[$slot] = 1
+            my.repeat_at = engine.last_timer + 0.4
+        elif $slot < 5 and engine.last_timer > my.repeat_at:
+            my.ui_now[$slot] = 1
+            my.repeat_at = engine.last_timer + 0.09
+    my.ui_was[$slot] = my.down
+
+section "2. FAST TAPS" "One small script per key. They catch taps that are shorter than one frame. You never need to change these."
+proc tapped "remember that %s was tapped"(name) warp:
+    input.queue.add($name)
+    input.last_key = $name
+
+when key "left arrow":
+    tapped("left arrow")
+
+when key "down arrow":
+    tapped("down arrow")
+
+when key "up arrow":
+    tapped("up arrow")
+
+when key "right arrow":
+    tapped("right arrow")
+
+when key "space":
+    tapped("space")
+
+when key "enter":
+    tapped("enter")
+
+when key "a":
+    tapped("a")
+
+when key "b":
+    tapped("b")
+
+when key "c":
+    tapped("c")
+
+when key "d":
+    tapped("d")
+
+when key "e":
+    tapped("e")
+
+when key "f":
+    tapped("f")
+
+when key "g":
+    tapped("g")
+
+when key "h":
+    tapped("h")
+
+when key "i":
+    tapped("i")
+
+when key "j":
+    tapped("j")
+
+when key "k":
+    tapped("k")
+
+when key "l":
+    tapped("l")
+
+when key "m":
+    tapped("m")
+
+when key "n":
+    tapped("n")
+
+when key "o":
+    tapped("o")
+
+when key "p":
+    tapped("p")
+
+when key "q":
+    tapped("q")
+
+when key "r":
+    tapped("r")
+
+when key "s":
+    tapped("s")
+
+when key "t":
+    tapped("t")
+
+when key "u":
+    tapped("u")
+
+when key "v":
+    tapped("v")
+
+when key "w":
+    tapped("w")
+
+when key "x":
+    tapped("x")
+
+when key "y":
+    tapped("y")
+
+when key "z":
+    tapped("z")
+
+when key "0":
+    tapped("0")
+
+when key "1":
+    tapped("1")
+
+when key "2":
+    tapped("2")
+
+when key "3":
+    tapped("3")
+
+when key "4":
+    tapped("4")
+
+when key "5":
+    tapped("5")
+
+when key "6":
+    tapped("6")
+
+when key "7":
+    tapped("7")
+
+when key "8":
+    tapped("8")
+
+when key "9":
+    tapped("9")
+

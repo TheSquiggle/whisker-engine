@@ -1,0 +1,107 @@
+section "MAIN MENU" "Buttons on the left, a dancing character on the right."
+local my.i = 0
+local my.x = 0
+local my.y = 0
+local my.gap = 44
+local my.k = 0
+llist my.shift = [0, 0, 0, 0, 0, 0, 0, 0]
+
+## ADD A BUTTON: add one item to each of the lists menu.items (the words), menu.pictures (the drawn words), menu.screens (the screen it opens),
+## menu.icons (a picture "icon ..." of the sprite "Engine//Paint"), menu.hues (its color, 0 to 200) and menu.help (the line at the bottom).
+## The picture "play" means the costumes "menu play 1" to "3" and "menu play on 1" to "3" of "Engine//Paint". Without drawn words, use - as the picture:
+## then the words are written in the bold letters. The buttons make room by themselves.
+when bc "state: enter":
+    if game.state == "main menu":
+        menu.chosen = 0
+        back.look = "color"
+        back.prop = "splat"
+        back.hue = menu.hues[menu.row]
+        place_character(1, menu.dancer, 128, 24 - screen.top, 1.12)
+        place_character(2, "", 0, 0, 1)
+        place_character(3, "", 0, 0, 1)
+        bc "song: make characters"
+
+when bc "frame: draw":
+    if game.state == "main menu":
+        control()
+        draw_menu()
+
+proc control "keys and mouse of the main menu"() warp:
+    my.gap = 176 / len(menu.items)
+    if my.gap > 46:
+        my.gap = 46
+    if menu.chosen == 0:
+        if ui.up == 1 or ui.down == 1:
+            choose((menu.row - 1 + ui.down - ui.up) % len(menu.items) + 1)
+        my.i = round((my.gap * (len(menu.items) - 1) / 2 - 2 - ui.mouse_y) / my.gap) + 1
+        if ui.mouse_x < 10 and my.i > 0 and my.i <= len(menu.items):
+            if ui.mouse_moved == 1:
+                choose(my.i)
+            if ui.click == 1 and my.i == menu.row:
+                ui.accept = 1
+        if ui.accept == 1:
+            menu.chosen = ui.clock
+            sound("confirm")
+            character_plays(1, "hey")
+        if ui.back == 1:
+            sound("cancel")
+            open("title")
+        ## The editors have no button. Press 7 to open them.
+        if has(input.tapped, "7") and len(editors.ready) > 0:
+            open("editors")
+    elif ui.clock - menu.chosen > 0.55 and game.locked == 0:
+        options.back_to = "main menu"
+        open(menu.screens[menu.row])
+
+proc choose "choose button %s"(n) warp:
+    if not menu.row == $n:
+        menu.row = $n
+        sound("scroll")
+    back.hue = menu.hues[menu.row]
+    back.move = menu.row * 9
+
+proc draw_menu "draw the main menu"() warp:
+    back.prop_x = 128
+    back.prop_y = 135 - screen.top
+    back.prop_size = 112 + 9 * menu.pulse
+    strips(engine.name, "", menu.help[menu.row], back.shown)
+    my.i = 1
+    repeat len(menu.items):
+        draw_button(my.i)
+        my.i += 1
+
+proc draw_button "draw button %s"(n) warp:
+    ## The chosen button slides out to the right. my.shift follows softly from 0 to 1.
+    my.k = 0
+    if $n == menu.row:
+        my.k = 1
+    my.shift[$n] = my.shift[$n] + (my.k - my.shift[$n]) * ease.fast
+    slide($n)
+    my.x = -236 + 22 * my.shift[$n] - 300 * ui.slide
+    my.y = my.gap * (len(menu.items) - 1) / 2 - 2 - ($n - 1) * my.gap
+    if menu.chosen > 0:
+        ## After choosing, the other buttons fly away.
+        if $n == menu.row:
+            my.x += 14 * (1 - exp(-12 * (ui.clock - menu.chosen)))
+        else:
+            my.x -= (ui.clock - menu.chosen) * (ui.clock - menu.chosen) * 1500
+    if $n == menu.row:
+        if menu.chosen > 0 and opt.flashing == 1 and floor(ui.clock * 14) % 2 == 0:
+            draw.fade = 45
+        paint_chosen("button on", my.x, my.y, 96 + 3 * menu.pulse, menu.hues[$n])
+        draw.fade = 0
+        paint(join("icon ", menu.icons[$n]), my.x + 38, my.y + 1, 104 + 14 * menu.pulse, 12 * sin(menu.beat * 180), 0)
+        if menu.pictures[$n] == "-":
+            write(menu.items[$n], my.x + 64, my.y, 90, "left", "bold")
+        else:
+            paint(join("menu ", menu.pictures[$n], " on ", 1 + floor(ui.clock * 12) % 3), my.x + 138, my.y + 1, 63 + 2 * menu.pulse, 0, 0)
+    else:
+        paint("button", my.x, my.y, 92, 0, 0)
+        paint(join("icon ", menu.icons[$n]), my.x + 36, my.y + 1, 84, 0, 0)
+        if menu.pictures[$n] == "-":
+            write(menu.items[$n], my.x + 62, my.y, 74, "left", "bold")
+        else:
+            paint(join("menu ", menu.pictures[$n], " ", 1 + floor(ui.clock * 12 + $n) % 3), my.x + 124, my.y, 66, 0, 0)
+
+when flag:
+    menu.row = 1

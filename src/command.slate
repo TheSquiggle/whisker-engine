@@ -1,0 +1,9 @@
+## Runs any event right now. These are the same events as in a song's event list: FocusCamera, ZoomCamera, Mod, Flash...
+## Leave the values you do not need empty.
+proc run "run event %s | %s | %s | %s | %s | %s"(name, v1, v2, v3, v4, v5) warp:
+    command.queue.add($name)
+    command.queue.add($v1)
+    command.queue.add($v2)
+    command.queue.add($v3)
+    command.queue.add($v4)
+    command.queue.add($v5)

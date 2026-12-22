@@ -1,0 +1,377 @@
+section "1. CHART EDITOR" "Click to place notes. The finished chart is written into the chart list of the song sprite."
+local my.i = 0
+local my.j = 0
+local my.k = 0
+local my.word = ""
+local my.row_time = 0
+local my.type = 0
+local my.last = 0
+local my.lane = 0
+local my.time = 0
+local my.y = 0
+local my.pick = 0
+local my.drag = 0
+local my.tick = 0
+local my.count = 0
+local my.saved = -9
+local my.asking = 0
+local my.head = 110
+llist my.words
+llist my.times
+llist my.lanes
+llist my.lengths
+llist my.types
+llist my.event_times
+llist my.event_texts
+llist dir.name = ["left", "down", "up", "right"]
+
+when bc "mods: setup":
+    editors.ready.add("chart editor")
+
+when bc "state: enter":
+    if game.state == "chart editor":
+        back.look = "dark"
+        if not has(songs.id, song.id):
+            song.id = songs.id[1]
+            song.level = 1
+        my.state = "stopped"
+        my.drag = 0
+        my.asking = 0
+        ## Coming back from a test? Then stay at the same place.
+        if not game.mode == "chart":
+            my.pos = 0
+        game.mode = "chart"
+        load_song()
+
+proc load_song "read the chart of song.id"() warp:
+    my.k = find(songs.id, song.id)
+    my.beat_ms = 60000 / songs.bpm[my.k]
+    song.length = songs.length[my.k] * 1000
+    split(songs.difficulties[my.k])
+    if song.level > len(my.words):
+        song.level = 1
+    song.difficulty = my.words[song.level]
+    load.chart.clear()
+    load.events.clear()
+    my.last = 0
+    bc "song: load"
+    bc "chart editor: read"
+
+when bc "chart editor: read":
+    read_chart()
+
+proc read_chart "turn the chart lines into lists"() warp:
+    my.times.clear()
+    my.lanes.clear()
+    my.lengths.clear()
+    my.types.clear()
+    my.event_times.clear()
+    my.event_texts.clear()
+    my.i = 1
+    repeat len(load.chart):
+        split(load.chart[my.i])
+        if len(my.words) > 1:
+            read_time(my.words[1])
+            add_note(my.time, my.words[2], 0 + my.words[3], my.words[4])
+        my.i += 1
+    my.i = 1
+    repeat len(load.events):
+        split(load.events[my.i])
+        if len(my.words) > 1:
+            read_time(my.words[1])
+            ## Events may be written in any order. Here they get sorted by time.
+            my.k = len(my.event_times) + 1
+            until my.k == 1 or not my.event_times[my.k - 1] > my.time:
+                my.k -= 1
+            my.event_times.ins(my.k, my.time)
+            my.word = my.words[2]
+            my.j = 3
+            repeat len(my.words) - 2:
+                my.word = join(my.word, " ", my.words[my.j])
+                my.j += 1
+            my.event_texts.ins(my.k, my.word)
+        my.i += 1
+
+proc read_time "read the time %s"(t) warp:
+    my.time = 0 + $t
+    if letter(strlen($t), $t) == "b":
+        my.word = ""
+        my.j = 1
+        repeat strlen($t) - 1:
+            my.word = join(my.word, letter(my.j, $t))
+            my.j += 1
+        my.time = my.word * my.beat_ms
+
+## Keeps the notes sorted by time.
+proc add_note "add a note at %s in lane %s, length %s, type %s"(time, lane, length, type) warp:
+    my.last = len(my.times) + 1
+    until my.last == 1 or not my.times[my.last - 1] > $time:
+        my.last -= 1
+    my.times.ins(my.last, $time)
+    my.lanes.ins(my.last, $lane)
+    my.lengths.ins(my.last, $length)
+    my.types.ins(my.last, $type)
+
+proc split "split %s into words"(line) warp:
+    my.words.clear()
+    my.word = ""
+    my.j = 1
+    repeat strlen($line):
+        if letter(my.j, $line) == " ":
+            if strlen(my.word) > 0:
+                my.words.add(my.word)
+            my.word = ""
+        else:
+            my.word = join(my.word, letter(my.j, $line))
+        my.j += 1
+    if strlen(my.word) > 0:
+        my.words.add(my.word)
+
+section "2. KEYS AND MOUSE" ""
+
+when bc "frame: draw":
+    if game.state == "chart editor" and my.id == 0:
+        ## my.head is the height of the red line. The chart runs down from there, 80 units for every beat.
+        my.head = screen.top - 70
+        if my.asking == 0 and game.locked == 0:
+            move_playhead()
+            read_keys()
+            use_mouse()
+        clear_drawing()
+        draw_grid()
+        draw_notes()
+        show_drawing()
+        write_panel()
+
+## Clicks on every note while the music plays.
+proc while_playing "while playing"() warp:
+    until my.tick > len(my.times) or my.times[my.tick] > my.pos:
+        sfx.name = "hit"
+        bc "sfx: play"
+        my.tick += 1
+
+proc find_tick "find the first note after the playhead"() warp:
+    my.tick = 1
+    until my.tick > len(my.times) or my.times[my.tick] >= my.pos:
+        my.tick += 1
+
+proc read_keys "keys of the chart editor"() warp:
+    if ui.up == 1:
+        scroll(-1)
+    if ui.down == 1:
+        scroll(1)
+    if ui.left == 1:
+        scroll(-4 * my.snaps[my.snap])
+    if ui.right == 1:
+        scroll(4 * my.snaps[my.snap])
+    if has(input.tapped, "space"):
+        if my.state == "stopped":
+            find_tick()
+            start_music()
+        else:
+            stop_music()
+    if has(input.tapped, "z"):
+        my.snap = my.snap % len(my.snaps) + 1
+        snap_playhead()
+    if has(input.tapped, "c"):
+        my.type = (my.type + 1) % (len(types.id) + 1)
+    if has(input.tapped, "e") and my.last > 0:
+        my.lengths[my.last] = my.lengths[my.last] + my.beat_ms / 4
+    if has(input.tapped, "q") and my.last > 0:
+        my.lengths[my.last] = my.lengths[my.last] - my.beat_ms / 4
+        if my.lengths[my.last] < 1:
+            my.lengths[my.last] = 0
+    if has(input.tapped, "g"):
+        save_chart()
+        song.level = song.level % 4 + 1
+        load_song()
+    if has(input.tapped, "n"):
+        save_chart()
+        my.pos = 0
+        song.id = songs.id[find(songs.id, song.id) % len(songs.id) + 1]
+        load_song()
+    if has(input.tapped, "b"):
+        delete_event()
+    if has(input.tapped, "v"):
+        my.asking = 1
+        bc "chart editor: ask"
+    if has(input.tapped, "enter"):
+        save_chart()
+        stop_music()
+        edit.back_to = "chart editor"
+        game.next = "play"
+        bc "state: change"
+    if ui.back == 1:
+        save_chart()
+        stop_music()
+        game.mode = "freeplay"
+        game.next = "editors"
+        bc "state: change"
+
+## Typing an event, for example: Flash white 1
+when bc "chart editor: ask":
+    ## The pictures of this editor are clones. They must not ask too.
+    if my.id == 0:
+        if not my.state == "stopped":
+            stop_music()
+        ask "New event here (name and values, like: Flash white 1)"
+        if strlen(answer()) > 0:
+            add_event(answer())
+        my.asking = 0
+
+proc add_event "add the event %s at the playhead"(words) warp:
+    my.i = len(my.event_times) + 1
+    until my.i == 1 or not my.event_times[my.i - 1] > my.pos:
+        my.i -= 1
+    my.event_times.ins(my.i, my.pos)
+    my.event_texts.ins(my.i, $words)
+
+proc delete_event "delete the event at the playhead"() warp:
+    my.i = 1
+    my.k = 0
+    repeat len(my.event_times):
+        if my.k == 0 and abs(my.event_times[my.i] - my.pos) < my.beat_ms / 8:
+            my.k = my.i
+        my.i += 1
+    if my.k > 0:
+        my.event_times.del(my.k)
+        my.event_texts.del(my.k)
+
+## Click an empty place = new note. Keep the button down and pull = long note. Click a note = delete it.
+proc use_mouse "place notes with the mouse"() warp:
+    my.lane = floor((ui.mouse_x + 104) / 26) + 1
+    my.time = my.pos + (my.head - ui.mouse_y) / 80 * my.beat_ms
+    my.row_time = floor(my.time / my.beat_ms * my.snaps[my.snap] + 0.5) * my.beat_ms / my.snaps[my.snap]
+    if my.lane > 0 and my.lane < 9 and my.row_time >= 0 and ui.click == 1:
+        find_note()
+        if my.pick > 0:
+            my.times.del(my.pick)
+            my.lanes.del(my.pick)
+            my.lengths.del(my.pick)
+            my.types.del(my.pick)
+            my.last = 0
+        else:
+            add_note(round(my.row_time * 100) / 100, my.lane, 0, types.id[my.type])
+            my.drag = my.last
+    if mousedown():
+        if my.drag > 0:
+            my.lengths[my.drag] = round((my.row_time - my.times[my.drag]) * 100) / 100
+            if my.lengths[my.drag] < 1:
+                my.lengths[my.drag] = 0
+    else:
+        my.drag = 0
+
+proc find_note "find the note under the mouse"() warp:
+    my.pick = 0
+    my.i = 1
+    until my.i > len(my.times) or my.times[my.i] > my.time + my.beat_ms / 6:
+        if my.lanes[my.i] == my.lane and abs(my.times[my.i] - my.time) < my.beat_ms / 7:
+            my.pick = my.i
+        my.i += 1
+
+proc save_chart "write the chart back into the song sprite"() warp:
+    edit.chart.clear()
+    edit.events.clear()
+    my.i = 1
+    repeat len(my.times):
+        my.word = join(round(my.times[my.i] * 100) / 100, " ", my.lanes[my.i])
+        if my.lengths[my.i] > 0 or strlen(my.types[my.i]) > 0:
+            my.word = join(my.word, " ", round(my.lengths[my.i] * 100) / 100)
+        if strlen(my.types[my.i]) > 0:
+            my.word = join(my.word, " ", my.types[my.i])
+        edit.chart.add(my.word)
+        my.i += 1
+    my.i = 1
+    repeat len(my.event_times):
+        edit.events.add(join(round(my.event_times[my.i] * 100) / 100, " ", my.event_texts[my.i]))
+        my.i += 1
+    edit.save_id = song.id
+    edit.save_level = song.level
+    bc "chart: save"
+    my.saved = engine.clock
+
+section "3. DRAWING" "The grid, the notes and the texts."
+
+proc write_panel "write the texts"() warp:
+    write(join(songs.name[find(songs.id, song.id)], "  ", song.difficulty), -232, screen.top - 16, 78, "left", "bold")
+    my.y = screen.top - 38
+    panel_line(join("Beat ", floor(my.pos / my.beat_ms * 100) / 100), "white")
+    panel_line(join("Time ", floor(my.pos / 10) / 100, " s"), "white")
+    panel_line(join("Notes ", len(my.times)), "white")
+    panel_line(join("Z   snap 1/", my.snaps[my.snap] * 4), "yellow")
+    if my.type == 0:
+        panel_line("C   type normal", "yellow")
+    else:
+        panel_line(join("C   type ", types.id[my.type]), "yellow")
+    if my.state == "seeking":
+        write("Loading the music...", 0, my.head - 60, 70, "center", "white")
+    if engine.clock - my.saved < 2:
+        write("Saved", 232, screen.top - 16, 60, "right", "white")
+    write("OPPONENT", -52, my.head + 40, 44, "center", "white")
+    write("PLAYER", 52, my.head + 40, 44, "center", "white")
+    ## Events are listed on the left, next to their time.
+    my.i = 1
+    repeat len(my.event_times):
+        my.y = my.head - (my.event_times[my.i] - my.pos) / my.beat_ms * 80
+        ## Events at the same time are written below each other.
+        if my.i > 1 and my.event_times[my.i] == my.event_times[my.i - 1]:
+            my.k -= 12
+        else:
+            my.k = 0
+        my.y += my.k
+        if my.y < my.head + 25 and my.y > 5 - screen.top:
+            write(my.event_texts[my.i], -112, my.y, 34, "right", "white")
+        my.i += 1
+
+proc panel_line "next line on the right: %s in %s"(words, style) warp:
+    write($words, 116, my.y, 42, "left", $style)
+    my.y -= 13
+
+proc draw_grid "draw the grid"() warp:
+    draw("grid", 0, my.head - 130, 100, 0, 0)
+    ## One line per beat, a bright one per measure.
+    my.k = ceil(my.pos / my.beat_ms - 0.25)
+    repeat 5:
+        my.y = my.head - (my.k - my.pos / my.beat_ms) * 80
+        if my.y > 0 - screen.top and my.y < my.head + 25:
+            if my.k % 4 == 0:
+                draw("line", 0, my.y, 100, 0, 0)
+            else:
+                draw("line", 0, my.y, 100, 65, 0)
+        my.k += 1
+    draw("help", 114, screen.top - 104, 100, 0, 0)
+    ## A soft arrow shows where a click would go.
+    if my.lane > 0 and my.lane < 9:
+        my.y = my.head - (my.row_time - my.pos) / my.beat_ms * 80
+        if my.y > 0 - screen.top and my.y < my.head + 25:
+            draw(join("note ", dir.name[(my.lane - 1) % 4 + 1]), -91 + (my.lane - 1) * 26, my.y, 41, 60, 0)
+
+proc draw_notes "draw the notes"() warp:
+    my.i = 1
+    ## Long notes first, so the arrows are on top.
+    until my.i > len(my.times) or my.times[my.i] > my.pos + my.beat_ms * 3.6:
+        if my.lengths[my.i] > 0 and my.times[my.i] + my.lengths[my.i] > my.pos - my.beat_ms / 3:
+            draw_length(my.i)
+        my.i += 1
+    my.i = 1
+    until my.i > len(my.times) or my.times[my.i] > my.pos + my.beat_ms * 3.45:
+        if my.times[my.i] > my.pos - my.beat_ms / 3:
+            my.count = 0
+            if strlen(my.types[my.i]) > 0:
+                my.count = -45
+            if my.i == my.last:
+                my.count = 35
+            draw(join("note ", dir.name[(my.lanes[my.i] - 1) % 4 + 1]), -91 + (my.lanes[my.i] - 1) * 26, my.head - (my.times[my.i] - my.pos) / my.beat_ms * 80, 41, 0, my.count)
+        my.i += 1
+    draw("playhead", 0, my.head, 100, 0, 0)
+
+## The tail of a long note is made of short pieces.
+proc draw_length "draw the tail of note %s"(n) warp:
+    my.y = my.head - (my.times[$n] - my.pos) / my.beat_ms * 80 - 7
+    my.count = my.head - (my.times[$n] + my.lengths[$n] - my.pos) / my.beat_ms * 80 + 6
+    until my.y < my.count or my.y < 0 - screen.top:
+        if my.y < my.head + 25:
+            draw(join("hold32 ", dir.name[(my.lanes[$n] - 1) % 4 + 1]), -91 + (my.lanes[$n] - 1) * 26, my.y, 41, 0, 0)
+        my.y -= 16
+    if my.count < my.head + 25 and my.count > 0 - screen.top:
+        draw(join("hold32 ", dir.name[(my.lanes[$n] - 1) % 4 + 1]), -91 + (my.lanes[$n] - 1) * 26, my.count, 41, 0, 0)

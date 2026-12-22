@@ -1,0 +1,117 @@
+section "SONG CARD" "A black box with the name of the song and its artist. It slides in during the countdown, on top of everything else, even the paint of a screen change."
+# The sprite itself is the card. Every letter is a clone that rides on it. The letters are deleted when the card is gone.
+local my.id = 0
+local my.i = 0
+local my.w = 0
+local my.k = 0
+local my.t = 0
+local my.x = 0
+## height of the card: below the words of the countdown, above the health bar
+local my.y = -50
+## One item for every letter
+llist letters.costume
+llist letters.x
+llist letters.y
+llist letters.size
+
+when flag:
+    hide
+    letters.costume.clear()
+
+when bc "frame: draw":
+    if my.id == 0:
+        if game.state == "play" and song.running == 1 and song.beat < 5:
+            if len(letters.costume) == 0:
+                write_card()
+            move_card()
+            bc "song card: show"
+        elif len(letters.costume) > 0:
+            letters.costume.clear()
+            hide
+            bc "song card: away"
+
+## CHANGE THE CARD HERE. The space is the gap between two letters.
+proc write_card "write the words on the card"() warp:
+    letters.costume.clear()
+    letters.x.clear()
+    letters.y.clear()
+    letters.size.clear()
+    write_words(song.name, "w:", 10, 7, 66, 0, 180)
+    write_words(songs.artist[song.index], "w:", 10, -8, 46, 0, 180)
+    my.i = 0
+    repeat len(letters.costume):
+        my.i += 1
+        my.id = my.i
+        clone
+    my.id = 0
+    bc "layer 16 song card"
+    bc "layer 17 song card letters"
+
+proc write_words "letters of %s in font %s at x: %s y: %s size: %s space: %s widest: %s"(words, font, x, y, size, space, widest) warp:
+    ## Long names are written smaller, so they fit.
+    measure($words, $font, $space)
+    my.k = $size / 100
+    if my.w * my.k > $widest:
+        my.k = $widest / my.w
+    my.x = $x
+    my.i = 1
+    repeat strlen($words):
+        costume join($font, " ")
+        costume join($font, letter(my.i, $words))
+        my.w = letters.width[costnum()] + $space
+        if not costname() == join($font, " "):
+            letters.costume.add(costnum())
+            letters.x.add(my.x + my.w / 2 * my.k)
+            letters.y.add($y)
+            letters.size.add(my.k * 100)
+        my.x += my.w * my.k
+        my.i += 1
+
+proc measure "measure %s in font %s with space %s"(words, font, space) warp:
+    my.w = 0
+    my.i = 1
+    repeat strlen($words):
+        costume join($font, " ")
+        costume join($font, letter(my.i, $words))
+        my.w += letters.width[costnum()] + $space
+        my.i += 1
+
+proc move_card "move the card"() warp:
+    my.t = (song.beat + 5) * song.beat_ms / 1000 / song.rate
+    my.x = 0
+    if my.t < 0.7:
+        my.x = 1 - my.t / 0.7
+        my.x = my.x * my.x * (2.4 * my.x - 1.4)
+    elif song.beat > 4:
+        my.x = (song.beat - 4) * (song.beat - 4)
+    songcard.x = -244 - 250 * my.x
+    costume "size helper"
+    setsize 100 * ui.scale
+    costume "song card"
+    place(songcard.x, my.y)
+
+when bc "song card: show":
+    if my.id > 0:
+        cleareffects
+        costume 0 + letters.costume[my.id]
+        setsize letters.size[my.id] * ui.scale
+        place(songcard.x + letters.x[my.id], letters.y[my.id] + my.y)
+
+when bc "song card: away":
+    if my.id > 0:
+        delclone
+
+proc place "go to x: %s y: %s, and hide outside of the screen"(x, y) warp:
+    goto $x * ui.scale, $y * ui.scale
+    if abs(xpos() - $x * ui.scale) > 2:
+        hide
+    else:
+        show
+
+when bc "layer 16 song card":
+    if my.id == 0:
+        front
+
+when bc "layer 17 song card letters":
+    if my.id > 0:
+        front

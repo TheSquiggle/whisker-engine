@@ -1,0 +1,6 @@
+# builds: they are on the Releases page
+/release/
+/player/built/
+/game/
+target/
+__pycache__/

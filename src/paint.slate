@@ -1,0 +1,59 @@
+section "PAINT" "Draws the pictures of the menus. Any sprite can ask for a picture with the 'paint' block. Add your own pictures to the costumes of this sprite."
+# One clone per picture. The clones are kept and used again, because making a new clone is slow.
+local my.id = 0
+local my.pool = 0
+
+when bc "frame: paint":
+    if my.id == 0:
+        make_clones()
+        if my.pool > 0:
+            bc "paint: show"
+
+proc make_clones "make sure there is a clone for every picture"() warp:
+    repeat len(paint.x) - my.pool:
+        if my.pool < 110:
+            my.pool += 1
+            my.id = my.pool
+            clone
+            my.id = 0
+
+when bc "paint: show":
+    if my.id > 0:
+        show_picture()
+
+proc show_picture "show picture number my.id"() warp:
+    if my.id > len(paint.x):
+        hide
+    else:
+        ## Scratch limits how big a costume may get. Setting the size while wearing the empty costume avoids that limit.
+        costume "size helper"
+        setsize paint.size[my.id] * ui.scale
+        costume paint.name[my.id]
+        point 90 + paint.angle[my.id]
+        goto (paint.x[my.id] - ui.x) * ui.scale, (paint.y[my.id] - ui.y) * ui.scale
+        effect color paint.hue[my.id]
+        effect ghost paint.fade[my.id]
+        ## Scratch pushes sprites back onto the stage when they leave it. Hide those instead of showing them at the edge.
+        if abs(ypos() - (paint.y[my.id] - ui.y) * ui.scale) > 2 or abs(xpos() - (paint.x[my.id] - ui.x) * ui.scale) > 2:
+            hide
+        else:
+            show
+
+## Scratch allows 300 clones. Menus need many, so most of them make room before a song or an editor starts.
+when bc "state: leave":
+    if game.next == "play" or contains(game.next, " editor"):
+        if my.id > 24:
+            delclone
+        if my.id == 0 and my.pool > 24:
+            my.pool = 24
+
+when flag:
+    hide
+    my.pool = 0
+
+## New clones appear right behind the sprite they are made from. So the sprite itself stays on top, and every new picture lies on the older ones.
+when bc "layer 13 menu pictures":
+    if my.id == 0:
+        raise(999, 2)
+    else:
+        raise(my.id, 2)

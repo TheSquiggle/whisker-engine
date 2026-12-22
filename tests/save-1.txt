@@ -1,0 +1,32 @@
+run 1.2
+tap enter 0.6
+tap enter 2.2
+tap down_arrow 0.3
+tap enter 2.5
+list options.key
+list options.value
+tap enter 0.6
+shot opt.png
+tap enter 0.6
+tap down_arrow 0.3
+tap enter 0.6
+shot opt2.png
+list options.value
+tap x 0.8
+tap x 2.2
+get game.state
+tap up_arrow 0.3
+tap enter 2.0
+tap right_arrow 0.25
+tap enter 2.2
+human 0
+tap down_arrow 0.15
+tap right_arrow 0.15
+run 1
+tap enter 1.5
+until game.state results 120
+run 3
+list scores.key
+list scores.best
+list scores.rank
+keep

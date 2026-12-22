@@ -1,0 +1,175 @@
+section "1. SAVING SCORES" "Keeps the best score of every song and week. Botplay, practice and slowed songs do not count."
+local my.slam = 0
+local my.i = 0
+local my.key = ""
+local my.rank = ""
+local my.score = 0
+local my.count = 0
+local my.accuracy = 100
+local my.t = 0
+local my.x = 0
+local my.y = 0
+local my.hue = 0
+local my.slammed = 0
+local my.title = ""
+
+when bc "score: save":
+    results.new_best = 0
+    my.accuracy = play.accuracy
+    find_rank(play.sick, play.good, play.total_notes)
+    if play.botplay == 0 and play.practice == 0 and play.used_help == 0 and opt.rate >= 1:
+        if game.mode == "freeplay" or game.mode == "story" or game.mode == "marathon":
+            save(join(song.id, " ", song.level), floor(play.score))
+
+## Ranks as in the original game: (sicks + goods - misses) / all notes.
+proc find_rank "find the rank: %s sicks and %s goods of %s notes"(sick, good, notes) warp:
+    my.count = 0
+    if $notes > 0:
+        my.count = ($sick + $good) / $notes
+    my.rank = "LOSS"
+    if my.count >= 0.6:
+        my.rank = "GOOD"
+    if my.count >= 0.8:
+        my.rank = "GREAT"
+    if my.count >= 0.9:
+        my.rank = "EXCELLENT"
+    if my.count >= 1:
+        my.rank = "PERFECT"
+    if $notes > 0 and $sick == $notes:
+        my.rank = "GOLD PERFECT"
+
+proc save "save %s with score %s"(key, score) warp:
+    my.i = find(scores.key, $key)
+    if my.i == 0:
+        scores.key.add($key)
+        scores.best.add($score)
+        scores.accuracy.add(my.accuracy)
+        scores.rank.add(my.rank)
+        results.new_best = 1
+    elif $score > scores.best[my.i]:
+        scores.best[my.i] = $score
+        scores.accuracy[my.i] = my.accuracy
+        scores.rank[my.i] = my.rank
+        results.new_best = 1
+
+section "2. RESULTS SCREEN" "Shown when a run is over: one song in Freeplay, a whole week, a marathon, or the end of Endless and Survival."
+
+when bc "state: enter":
+    if game.state == "results":
+        back.look = "dark"
+        back.prop = "splat"
+        back.prop_x = 142
+        back.prop_y = 145 - screen.top
+        my.score = 0
+        my.slammed = 0
+        my.accuracy = 100
+        if run.judged > 0:
+            my.accuracy = floor(run.points / run.judged * 10000) / 100
+        find_rank(run.sick, run.good, run.notes)
+        name_the_run()
+        ## The colors of the ranks
+        my.hue = 0
+        if my.rank == "GOOD":
+            my.hue = 16
+        if my.rank == "GREAT":
+            my.hue = 72
+        if my.rank == "EXCELLENT":
+            my.hue = 104
+        if my.rank == "PERFECT":
+            my.hue = 184
+        if my.rank == "GOLD PERFECT":
+            my.hue = 27
+        back.hue = my.hue
+        back.shown = my.hue
+        place_character(1, menu.dancer, 146, 40 - screen.top, 0.95)
+        place_character(2, "", 0, 0, 1)
+        place_character(3, "", 0, 0, 1)
+        bc "song: make characters"
+
+## The headline, and saving the runs that are longer than one song. Endless saves laps, Survival saves seconds.
+proc name_the_run "name and save this run"() warp:
+    my.title = join(song.name, "   ", song.difficulty)
+    my.key = ""
+    if game.mode == "story":
+        my.title = weeks.name[find(weeks.id, run.week)]
+        my.key = join("week ", run.week, " ", song.level)
+    if game.mode == "marathon":
+        my.title = join("MARATHON   songs cleared: ", run.songs)
+    if game.mode == "endless":
+        my.title = join(song.name, "   reached lap ", run.lap)
+        my.key = join("endless ", song.id, " ", song.level)
+    if game.mode == "survival":
+        my.title = join("SURVIVED ", floor(run.total), " seconds")
+        my.key = join("survival ", song.level)
+    if not game.mode == "freeplay":
+        results.new_best = 0
+    if strlen(my.key) > 0 and run.helped == 0:
+        save(my.key, run.score)
+
+when bc "frame: draw":
+    if game.state == "results":
+        draw_results()
+
+proc draw_results "draw the results"() warp:
+    ## The score counts up quickly.
+    my.score += (run.score - my.score) * ease.slow
+    if run.score - my.score < 1:
+        my.score = run.score
+    slide(1)
+    paint("panel wide", -98 - 400 * ui.slide, -3, 96, 0, my.hue)
+    row("Score", round(my.score), 0.75, "bold yellow", 78)
+    row("Accuracy", join(my.accuracy, "%"), 2, "white", 52)
+    row("Best combo", run.combo, 3, "white", 52)
+    row("Sick", run.sick, 4, "cyan", 52)
+    row("Good", run.good, 5, "green", 52)
+    row("Bad", run.bad, 6, "orange", 52)
+    row("Awful", run.awful, 7, "red", 52)
+    row("Missed", run.misses, 8, "red", 52)
+    ## The rank falls onto the screen after a moment.
+    my.t = screen.age - 1.1
+    if my.t > 0:
+        if my.slammed == 0:
+            my.slammed = 1
+            sound("confirm")
+            if run.notes > 0 and my.count >= 0.6:
+                character_plays(1, "hey")
+        ui.x = 8 * exp(-9 * my.t) * sin(my.t * 3500)
+        ui.y = 6 * exp(-9 * my.t) * cos(my.t * 3100)
+        draw.fade = my.t * 160
+        paint("ring", 134, 80, 60 + my.t * 700, 0, 0)
+        draw.fade = 0
+        my.x = 104
+        my.slam = 2.2
+        if strlen(my.rank) > 7:
+            my.x = 74
+            my.slam = 0.5
+        write(my.rank, 134, 82, (my.x + 4 * menu.pulse) * (1 + my.slam * exp(-16 * my.t)), "center", "bold wave")
+        if results.new_best == 1:
+            write("NEW BEST!", 134, 60, 60 + 5 * menu.pulse, "center", "bold yellow")
+        if my.count >= 0.8:
+            throw_confetti()
+    back.prop_size = 100 + 9 * menu.pulse
+    strips("RESULTS", my.title, "Enter: continue", my.hue)
+    if (ui.accept == 1 or ui.back == 1 or ui.click == 1) and screen.age > 0.4:
+        results.new_best = 0
+        sound("confirm")
+        if game.mode == "story":
+            open("story menu")
+        elif game.mode == "survival":
+            open("play menu")
+        else:
+            open("freeplay")
+
+## Every piece of paper falls on its own path. No clones to look after: the place is worked out from the time.
+proc throw_confetti "throw confetti"() warp:
+    my.i = 1
+    repeat 22:
+        my.y = screen.top + 20 - (my.t * (50 + my.i * 37 % 40) + my.i * 53) % (screen.top * 2 + 40)
+        if my.t > 1.5 or my.y < screen.top + 20 - my.t * 60:
+            paint("scrap", -230 + my.i * 83 % 460 + 14 * sin(my.t * 160 + my.i * 40), my.y, 90, my.t * 200 + my.i * 60, my.i * 31 % 200)
+        my.i += 1
+
+proc row "%s : %s in line %s, style %s, size %s"(name, value, n, style, size) warp:
+    slide(1 + $n)
+    write($name, -216 - 400 * ui.slide, 84 - $n * 19, $size, "left", $style)
+    write($value, -12 - 400 * ui.slide, 84 - $n * 19, $size, "right", $style)

@@ -1,0 +1,126 @@
+section "TITLE SCREEN" "The intro text on black, then the logo and the dancing girlfriend."
+local my.part = 0
+local my.i = 0
+local my.t = 0
+local my.pick = 1
+local my.x = 0
+local my.y = 0
+local my.chosen = 0
+local my.second = 0
+llist intro.lines = ["you already know--we really out here", "rise and grind--love to luis", "like parappa--but cooler", "ultimate rhythm gaming--probably", "game of the year--forever", "refined taste in music--if i say so myself", "funkin--forever", "too many people--my head hurts", "better than geometry dash--fight me robtop", "bonk--get in the discord call"]
+
+when bc "state: enter":
+    if game.state == "title" and my.part == 0:
+        my.pick = rand(1, len(intro.lines))
+        my.chosen = 0
+        my.part = 1
+        clone
+        my.part = 2
+        clone
+        my.part = 0
+
+when bc "frame: draw":
+    if game.state == "title":
+        if my.part > 0:
+            if title.seen == 1:
+                draw_part()
+        elif title.seen == 0:
+            intro()
+        else:
+            title()
+
+## CHANGE THE INTRO HERE. Each line shows from one beat of the menu music to another.
+proc intro "the intro text"() warp:
+    line("THESQUIGGLE", 35, 1, 4)
+    line("PRESENTS", 5, 3, 4)
+    line("A SCRATCH ENGINE", 35, 5, 8)
+    line("CALLED", 5, 6, 8)
+    line(engine.name, -25, 7, 8)
+    split_joke(intro.lines[my.pick])
+    line(title.joke1, 35, 9, 12)
+    line(title.joke2, 5, 11, 12)
+    line("FRIDAY", 35, 13, 16)
+    line("NIGHT", 5, 14, 16)
+    line("FUNKIN", -25, 15, 16)
+    if menu.beat >= 16 or ui.accept == 1 or ui.click == 1:
+        title.seen = 1
+        screen.age = 0
+        if opt.flashing == 1:
+            flash.color = "white"
+            flash.amount = 100
+
+proc line "%s at y: %s from beat %s to %s"(words, y, from, to) warp:
+    if menu.beat >= $from and menu.beat < $to:
+        write($words, 0, $y, 100, "center", "bold")
+
+proc split_joke "split %s at --"(words) warp:
+    title.joke1 = ""
+    title.joke2 = ""
+    my.i = 1
+    my.second = 0
+    repeat strlen($words):
+        if letter(my.i, $words) == "-":
+            my.second = 1
+        elif my.second == 0:
+            title.joke1 = join(title.joke1, letter(my.i, $words))
+        else:
+            title.joke2 = join(title.joke2, letter(my.i, $words))
+        my.i += 1
+
+proc title "the title screen"() warp:
+    ## The white flash fades slowly.
+    if flash.amount > 0:
+        flash.amount -= engine.dt * 60
+    if my.chosen == 0:
+        ## The line changes softly between light blue and dark blue.
+        my.t = (1 - cos(ui.clock * 90)) / 2
+        draw.fade = my.t * 36
+        slide(6)
+        paint("enter idle 1", -12, 38 - screen.top - 80 * ui.slide, 100, 0, 100 + 22 * my.t)
+        draw.fade = 0
+        if (ui.accept == 1 or ui.click == 1) and screen.age > 0.2:
+            my.chosen = ui.clock
+            sound("confirm")
+            if opt.flashing == 1:
+                flash.color = "white"
+                flash.amount = 60
+    else:
+        if opt.flashing == 1 and floor((ui.clock - my.chosen) * 12) % 2 == 0:
+            paint("enter pressed 1", -12, 38 - screen.top, 100, 0, 0)
+        else:
+            paint("enter pressed 2", -12, 38 - screen.top, 100, 0, 0)
+        if ui.clock - my.chosen > 0.9 and game.locked == 0:
+            open("main menu")
+
+## The logo swings in from the left and jumps on every beat. The girlfriend slides in from the right.
+proc draw_part "logo and girlfriend"() warp:
+    slide(my.part)
+    if my.part == 1:
+        costume "logo"
+        setsize (80 + 5 * menu.pulse) * ui.scale
+        point 90 - 20 * ui.slide
+        my.x = -118 - 330 * ui.slide
+        my.y = 42
+    else:
+        costume join("gf ", 1 + floor(menu.beat / 2 % 1 * 14.9))
+        setsize 82 * ui.scale
+        my.x = 112 + 330 * ui.slide
+        my.y = 130 - screen.top
+        if screen.wide == 1:
+            my.y = 6
+    goto my.x * ui.scale, my.y * ui.scale
+    if abs(xpos() - my.x * ui.scale) > 2:
+        hide
+    else:
+        show
+
+when bc "state: leave":
+    if my.part > 0:
+        delclone
+
+when bc "layer 05 player":
+    raise(my.part, 12)
+
+when flag:
+    title.seen = 0
+    hide

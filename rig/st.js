@@ -1,0 +1,1 @@
+const { start } = require('./rig.js'); const G = require('./go.js'); (async () => { const w = process.argv[3] === '1'; const t = await start(process.argv[2], { fps: 30, big: true, wide: w, out: '/tmp/st' + process.argv[3] }); await G.card(t, 0); await t.run(1); await t.shot('0'); await t.tap('ArrowDown', 1); await t.shot('1'); await t.end(); })();

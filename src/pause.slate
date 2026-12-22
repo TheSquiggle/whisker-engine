@@ -1,0 +1,106 @@
+# The pause menu lies over the frozen game.
+section "PAUSE MENU" "Enter or P while playing."
+local my.row = 1
+local my.i = 0
+local my.x = 0
+local my.y = 0
+local my.wait = 0
+local my.age = 0
+local my.shown = 1
+local my.word = ""
+llist pause.items = ["Resume", "Restart", "Practice", "Botplay", "Exit"]
+
+when bc "frame: draw":
+    if game.state == "play":
+        if ui.menu == 1 and song.running == 1:
+            sound("scroll")
+            bc "game: pause"
+        my.row = 1
+        my.wait = 0
+        my.age = 0
+        my.shown = 1
+    elif game.state == "pause":
+        ## The other menus use the time since the screen opened. The pause menu has its own clock.
+        my.age += engine.dt
+        if screen.leaving == 0:
+            screen.age = my.age
+        draw_pause()
+        if my.wait == 0:
+            control()
+
+proc draw_pause "draw the pause menu"() warp:
+    draw.fade = 100 - my.age * 400
+    if draw.fade < 38:
+        draw.fade = 38
+    paint("dark", 0, 0, 102, 0, 0)
+    draw.fade = 0
+    if my.wait == 1:
+        paint("disc", 0, 6, 60, ui.clock * 260, songs.color[song.index])
+        write("GET READY", 0, -62, 80, "center", "bold wave")
+    else:
+        slide(-2)
+        paint("side", -250 - 260 * ui.slide, 0, 100, 0, songs.color[song.index])
+        write("PAUSED", 226 + 200 * ui.slide, screen.top - 26, 105, "right", "bold wave")
+        write(song.name, 230 + 200 * ui.slide, screen.top - 54, 56, "right", "white")
+        write(join(song.difficulty, "   ", floor(song.time / song.length * 100), "%"), 230 + 200 * ui.slide, screen.top - 70, 50, "right", "yellow")
+        write(join("Blueballed: ", run.deaths), 230 + 200 * ui.slide, screen.top - 86, 50, "right", "white")
+        write(join("Score ", floor(play.score), "   Misses ", play.misses), 230 + 200 * ui.slide, 16 - screen.top, 50, "right", "white")
+        ## my.shown follows the chosen row softly, so the highlight glides from row to row.
+        my.shown += (my.row - my.shown) * ease.fast
+        paint_chosen("tab on", -164 - 260 * ui.slide, 72 - (my.shown - 1) * 36, 128, songs.color[song.index])
+        my.i = 1
+        repeat len(pause.items):
+            slide(my.i - 2)
+            my.x = 0
+            if my.i == my.row:
+                my.x = 8
+            my.word = "bold"
+            if pause.items[my.i] == "Practice" and play.practice == 1 or pause.items[my.i] == "Botplay" and play.botplay == 1:
+                my.word = "bold yellow"
+            write(pause.items[my.i], my.x - 222 - 300 * ui.slide, 72 - (my.i - 1) * 36, 74, "left", my.word)
+            my.i += 1
+
+proc control "keys and mouse of the pause menu"() warp:
+    if ui.up == 1 or ui.down == 1:
+        my.row = (my.row - 1 + ui.down - ui.up) % len(pause.items) + 1
+        sound("scroll")
+    if ui.mouse_moved == 1 and ui.mouse_x < -60:
+        my.i = round((72 - ui.mouse_y) / 36) + 1
+        if my.i > 0 and my.i <= len(pause.items) and not my.i == my.row:
+            my.row = my.i
+            sound("scroll")
+    if ui.back == 1:
+        my.wait = 1
+        bc "game: resume"
+    ## The key that opened the menu must be let go once before it can choose something.
+    if my.age > 0.15 and (ui.accept == 1 or ui.click == 1 and ui.mouse_x < -60):
+        choose(pause.items[my.row])
+
+proc choose "do %s"(item) warp:
+    sound("confirm")
+    if $item == "Resume":
+        my.wait = 1
+        bc "game: resume"
+    if $item == "Restart":
+        ## Endless and survival start over from the beginning.
+        if game.mode == "endless" or game.mode == "survival":
+            bc "run: reset"
+        game.next = "play"
+        bc "state: change"
+    if $item == "Practice":
+        play.practice = 1 - play.practice
+        play.used_help = 1
+        options.value[find(options.key, "practice")] = play.practice
+    if $item == "Botplay":
+        play.botplay = 1 - play.botplay
+        play.used_help = 1
+        options.value[find(options.key, "botplay")] = play.botplay
+    if $item == "Exit":
+        game.next = "freeplay"
+        if game.mode == "story":
+            game.next = "story menu"
+        if game.mode == "survival":
+            game.next = "play menu"
+        if game.mode == "chart":
+            game.next = edit.back_to
+        bc "state: change"

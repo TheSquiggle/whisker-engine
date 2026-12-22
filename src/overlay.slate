@@ -1,0 +1,109 @@
+section "SCREEN CHANGES AND FLASHES" "Three big strokes of paint sweep over the screen when it changes. This sprite also draws the Flash event and the black bars of the widescreen mode."
+# Clones: 1 = flash, 2 to 4 = the strokes, 5 = the record while a song loads, 6 = black bars
+local my.part = 0
+local my.t = 0
+local my.x = 0
+
+when flag:
+    hide
+    wipe.t = 2
+    wipe.goal = 2
+    flash.amount = 0
+    make_parts()
+
+proc make_parts "make the six parts"() warp:
+    my.part = 0
+    repeat 6:
+        my.part += 1
+        clone
+    my.part = 0
+
+## wipe.t runs from 0 (open) to 1 (the screen is covered) and on to 2 (open again).
+when bc "fade: out":
+    if my.part == 0:
+        wipe.t = 0
+        wipe.goal = 1
+        waituntil wipe.t >= 1
+
+when bc "fade: in":
+    if my.part == 0:
+        wipe.t = 1
+        wipe.goal = 2
+
+when bc "frame: draw":
+    if my.part == 0:
+        if wipe.t < wipe.goal:
+            wipe.t += engine.dt / 0.42
+            if wipe.t > wipe.goal:
+                wipe.t = wipe.goal
+    else:
+        draw_part()
+
+proc draw_part "draw part my.part"() warp:
+    costume "size helper"
+    if my.part == 1:
+        if flash.amount > 0:
+            setsize 100 * screen.k
+            costume flash.color
+            effect ghost 100 - flash.amount
+            show
+        else:
+            hide
+    elif my.part < 5:
+        draw_stroke()
+    elif my.part == 5:
+        draw_record()
+    elif screen.bars == 1:
+        setsize 100 * screen.k
+        costume "letterbox"
+        show
+    else:
+        hide
+
+proc draw_stroke "move one of the strokes"() warp:
+    ## The strokes arrive one after the other and leave in the opposite order.
+    if wipe.t <= 1:
+        my.t = (wipe.t - (my.part - 2) * 0.14) / 0.72
+    else:
+        my.t = (wipe.t - 1 - (4 - my.part) * 0.14) / 0.72
+    if my.t < 0:
+        my.t = 0
+    if my.t > 1:
+        my.t = 1
+    my.t = my.t * my.t * (3 - 2 * my.t)
+    my.x = 740 * (1 - my.t)
+    if wipe.t > 1:
+        my.x = -740 * my.t
+    if abs(my.x) > 600:
+        hide
+    else:
+        setsize 225 * screen.k
+        if my.part == 2:
+            costume "wipe color"
+            effect color wipe.hue
+        elif my.part == 3:
+            costume "wipe light"
+        else:
+            costume "wipe ink"
+        goto my.x * screen.k, 0
+        show
+
+## The record spins while a song is getting ready.
+proc draw_record "draw the record"() warp:
+    my.t = 0
+    if game.next == "play" or game.state == "play":
+        my.t = 1 - abs(wipe.t - 1) * 5
+    if my.t > 0:
+        setsize my.t * (3 - 2 * my.t) * 66 * screen.k
+        costume "disc"
+        effect color wipe.hue
+        point 90 + ui.clock * 260
+        show
+    else:
+        hide
+
+when bc "layer 15 overlay":
+    raise(my.part, 4)
+
+when bc "state: leave":
+    flash.amount = 0

@@ -1,0 +1,574 @@
+section "2. CHARACTER TOOLBOX" "The same in every character. You do not have to change anything here."
+local my.id = ""
+local my.index = 0
+local my.side = "left"
+local my.sing_steps = 8
+local my.dance_every = 1
+local my.on_speakers = 0
+local my.role = 0
+local my.kind = ""
+local my.i = 0
+local my.j = 0
+local my.k = 0
+local my.word = ""
+local my.name = ""
+local my.playing = 0
+local my.wanted = ""
+local my.start = 0
+local my.tick = 0
+local my.until = 0
+local my.beat = -99
+local my.frame = 0
+local my.done = 0
+local my.flip = 1
+local my.turn = 0
+local my.total = 0
+local my.warm = 0
+local my.warmed = 0
+local my.icons = 0
+local my.nr = 0
+local my.found = 0
+local my.tint = 0
+local my.x = 0
+local my.y = 0
+llist my.words
+llist my.anims
+llist my.first
+llist my.count
+llist my.fps
+llist my.loop
+llist my.ox
+llist my.oy
+
+## Adds this character to the engine and gets its animations ready.
+proc character "character %s | bar color %s | looks to the %s | sings for %s steps | dances every %s beats | stands on the speakers when opponent? %s"(id, color, side, steps, beats, speakers) warp:
+    my.id = $id
+    if has(characters.id, my.id):
+        my.id = join($id, "-copy")
+    characters.id.add(my.id)
+    characters.color.add($color)
+    my.index = len(characters.id)
+    my.side = $side
+    my.sing_steps = $steps
+    my.dance_every = $beats
+    my.on_speakers = 0
+    if $speakers == "yes":
+        my.on_speakers = 1
+    my.role = 0
+    my.kind = ""
+    scan_costumes()
+    read_settings()
+
+## ANIMATIONS ARE FOUND BY COSTUME NAME: "hey 1", "hey 2", "hey 3" is an animation called hey with three frames.
+proc scan_costumes "find the animations in the costume names"() warp:
+    my.anims.clear()
+    my.first.clear()
+    my.count.clear()
+    my.fps.clear()
+    my.loop.clear()
+    my.ox.clear()
+    my.oy.clear()
+    my.name = ""
+    ## Costume 0 wraps around to the last one. That is how we learn how many there are.
+    costume 0 + 0
+    my.total = costnum()
+    my.i = 1
+    repeat my.total:
+        costume my.i
+        if len(my.count) > 0 and costname() == join(my.name, " ", my.count[len(my.count)] + 1):
+            my.count[len(my.count)] = my.count[len(my.count)] + 1
+        else:
+            cut_number(costname())
+            my.name = my.word
+            my.anims.add(my.name)
+            my.first.add(my.i)
+            my.count.add(1)
+            my.fps.add(24)
+            my.loop.add(0)
+            my.ox.add(0)
+            my.oy.add(0)
+        my.i += 1
+
+proc cut_number "remove the number at the end of %s"(words) warp:
+    my.j = strlen($words)
+    until my.j < 1 or letter(my.j, $words) == " ":
+        my.j -= 1
+    if my.j < 1:
+        my.j = strlen($words) + 1
+    my.word = ""
+    my.frame = 1
+    repeat my.j - 1:
+        my.word = join(my.word, letter(my.frame, $words))
+        my.frame += 1
+
+## Reads the "animations" list. Each line: name fps loop x y
+proc read_settings "read the animations list"() warp:
+    my.i = 1
+    repeat len(animations):
+        split(animations[my.i])
+        my.k = find(my.anims, my.words[1])
+        if my.k > 0:
+            my.fps[my.k] = my.words[2]
+            my.loop[my.k] = 0
+            if my.words[3] == "loop":
+                my.loop[my.k] = 1
+            my.ox[my.k] = 0 + my.words[4]
+            my.oy[my.k] = 0 + my.words[5]
+        my.i += 1
+
+proc split "split %s into words"(line) warp:
+    my.words.clear()
+    my.word = ""
+    my.j = 1
+    repeat strlen($line):
+        if letter(my.j, $line) == " ":
+            if strlen(my.word) > 0:
+                my.words.add(my.word)
+            my.word = ""
+        else:
+            my.word = join(my.word, letter(my.j, $line))
+        my.j += 1
+    if strlen(my.word) > 0:
+        my.words.add(my.word)
+
+## A song (or a ChangeCharacter event) wants characters. If one of them is me, I make clones: a body and a health icon.
+when bc "song: make characters":
+    if my.role == 0:
+        look_for_roles()
+    elif my.role < 4 and not role.id[my.role] == my.id:
+        delclone
+
+proc look_for_roles "take every role that asks for me"() warp:
+    my.i = 1
+    repeat 3:
+        if role.id[my.i] == my.id:
+            enter_stage(my.i)
+        my.i += 1
+
+proc enter_stage "take the role %s"(role) warp:
+    if not role.taken[$role] == my.id:
+        role.taken[$role] = my.id
+        role.color[$role] = characters.color[my.index]
+        ## Where the camera looks when it focuses on this character.
+        role.focus_x[$role] = role.cam_x[$role] + placement[4]
+        role.focus_y[$role] = role.cam_y[$role] + placement[5]
+        if $role == 2 and my.on_speakers == 1 and game.state == "play":
+            role.focus_x[2] = role.focus_x[2] + role.x[2] - role.x[3]
+            role.focus_y[2] = role.focus_y[2] + role.y[2] - role.y[3]
+            role.x[2] = role.x[3]
+            role.y[2] = role.y[3]
+        my.tick = role.tick[$role]
+        my.playing = 0
+        my.until = 0
+        my.beat = -99
+        my.role = $role
+        my.kind = "body"
+        clone
+        if $role < 3 and game.state == "play":
+            my.kind = "icon"
+            clone
+        my.role = 0
+        my.kind = ""
+
+# my.role of a clone: 1 to 3 = on stage, 11 and 12 = character editor, 13 = an icon in a menu, 20 = warming up
+when clone:
+    rotstyle "left-right"
+    my.flip = 1
+    ## A character that looks to the right belongs on the left side. On the other side it gets mirrored.
+    if my.role > 12:
+        if my.role == 13:
+            front
+        else:
+            draw_everything_once()
+    elif my.kind == "body":
+        if my.role == 1 and my.side == "right" or my.role == 2 and my.side == "left":
+            my.flip = -1
+        dance()
+    else:
+        rotstyle "all around"
+        if my.role == 1:
+            rotstyle "left-right"
+            my.flip = -1
+    point 90 * my.flip
+
+when bc "frame: draw":
+    if my.role > 0 and my.role < 4:
+        if game.state == "game over" and (my.role > 1 or my.kind == "icon"):
+            hide
+        elif my.kind == "body":
+            think()
+            draw_body()
+        else:
+            draw_icon()
+
+section "3. ANIMATION" "Chooses the animation and the frame."
+
+## role.tick counts up whenever somebody asks for an animation, so even the same one can start again.
+proc think "decide what to do"() warp:
+    if not role.tick[my.role] == my.tick:
+        my.tick = role.tick[my.role]
+        start_anim(role.anim[my.role])
+    ## Keep singing while a long note is held.
+    if role.holding[my.role] == 1 and contains(my.name, "sing") and my.until > 0:
+        if my.until < engine.clock + 0.05:
+            my.until = engine.clock + 0.05
+    if my.until > 0 and engine.clock > my.until:
+        my.until = 0
+        dance()
+    ## dance.beat is the beat of the song, or of the menu music.
+    if not dance.beat == my.beat and game.state != "pause" and game.state != "game over":
+        my.beat = dance.beat
+        if my.beat % my.dance_every == 0 and my.until == 0:
+            if my.done == 1 or contains(my.name, "dance") or contains(my.name, "idle"):
+                dance()
+
+## danceLeft and danceRight take turns when they exist. Everyone else uses idle.
+proc dance "dance"() warp:
+    if has(my.anims, "danceLeft"):
+        my.turn = 1 - my.turn
+        if my.turn == 1:
+            play_anim("danceLeft")
+        else:
+            play_anim("danceRight")
+    else:
+        play_anim("idle")
+
+proc start_anim "start %s, with a replacement when it is missing"(name) warp:
+    my.tint = 0
+    my.wanted = $name
+    ## Mirrored characters have to swap left and right.
+    if my.flip == -1:
+        if contains(my.wanted, "singLEFT"):
+            swap_word("singRIGHT", 9)
+        elif contains(my.wanted, "singRIGHT"):
+            swap_word("singLEFT", 10)
+    if not has(my.anims, my.wanted) and contains(my.wanted, "miss"):
+        ## No miss animation? Sing in purple instead, like Psych Engine does.
+        my.tint = 1
+        cut_end(my.wanted, 4)
+    if not has(my.anims, my.wanted) and contains(my.wanted, "-"):
+        cut_at_dash(my.wanted)
+    if has(my.anims, my.wanted):
+        play_anim(my.wanted)
+        my.until = 0
+        if contains(my.wanted, "sing"):
+            my.until = engine.clock + my.sing_steps * song.beat_ms / 4000 / song.rate
+            if contains($name, "miss"):
+                my.until += my.sing_steps * song.beat_ms / 4000 / song.rate
+
+proc swap_word "use %s plus everything from letter %s"(start, from) warp:
+    my.word = $start
+    my.j = $from
+    repeat strlen(my.wanted) - $from + 1:
+        my.word = join(my.word, letter(my.j, my.wanted))
+        my.j += 1
+    my.wanted = my.word
+
+proc cut_end "cut %s: remove the last %s letters"(words, n) warp:
+    my.word = ""
+    my.j = 1
+    repeat strlen($words) - $n:
+        my.word = join(my.word, letter(my.j, $words))
+        my.j += 1
+    my.wanted = my.word
+
+proc cut_at_dash "cut %s at the dash"(words) warp:
+    my.word = ""
+    my.j = 1
+    until letter(my.j, $words) == "-" or my.j > strlen($words):
+        my.word = join(my.word, letter(my.j, $words))
+        my.j += 1
+    my.wanted = my.word
+
+proc play_anim "play animation %s"(name) warp:
+    my.k = find(my.anims, $name)
+    if my.k > 0:
+        my.playing = my.k
+        my.name = $name
+        my.start = engine.clock
+        my.done = 0
+        if not contains($name, "sing"):
+            my.tint = 0
+
+proc draw_body "show the right frame at the right place"() warp:
+    if my.playing > 0:
+        my.frame = floor((engine.clock - my.start) * my.fps[my.playing])
+        if my.frame >= my.count[my.playing]:
+            my.done = 1
+            if my.loop[my.playing] == 1:
+                my.frame = my.frame % my.count[my.playing]
+            else:
+                my.frame = my.count[my.playing] - 1
+                ## An extra animation called "singUP-hold" loops while singUP is held.
+                if has(my.anims, join(my.name, "-hold")) and (my.until > 0 or my.name == "idle"):
+                    play_anim(join(my.name, "-hold"))
+                    my.frame = 0
+        costume my.first[my.playing] + my.frame
+        ## Positions are worked out as "place in the world" minus "place of the camera". cam.px is a whole number in plain Scratch,
+        ## so everything that belongs together moves together.
+        setsize 100 * cam.scale * placement[3] * role.scale[my.role]
+        my.x = (role.x[my.role] + (placement[1] + my.ox[my.playing]) * my.flip * role.scale[my.role]) * cam.scale - cam.px
+        my.y = (role.y[my.role] + (placement[2] + my.oy[my.playing]) * role.scale[my.role]) * cam.scale - cam.py
+        goto my.x, my.y
+        effect ghost role.ghost[my.role]
+        effect color my.tint * 130
+        effect brightness my.tint * -25
+        ## Fully off the stage? Then hide, because Scratch would push the sprite back to the edge.
+        if role.ghost[my.role] >= 100 or abs(xpos() - my.x) > 2 or abs(ypos() - my.y) > 2:
+            hide
+        else:
+            show
+
+section "4. HEALTH ICON" "Costumes 'icon 1' (normal) and 'icon 2' (losing)."
+
+proc draw_icon "show the icon on the health bar"() warp:
+    my.x = 115 - play.health_shown * 115
+    if my.role == 1:
+        my.k = play.health_shown
+        my.x += 19
+    else:
+        my.k = 2 - play.health_shown
+        my.x -= 19
+    choose_icon(1)
+    if my.k < 0.4:
+        choose_icon(2)
+    ## The icon jumps up on every beat and shrinks back.
+    my.k = 0
+    if song.beat > 0:
+        my.k = 1 - (song.beat - floor(song.beat))
+        my.k = my.k * my.k * my.k
+    setsize (100 + 26 * my.k) * hud.scale * placement[6]
+    goto my.x * hud.scale, (play.bar_y + 5 * my.k) * hud.scale
+    show
+
+proc choose_icon "wear icon %s, if there is one"(n) warp:
+    costume join("icon ", $n)
+
+## ICONS IN MENUS. A menu writes down which icons it wants with the block "icon". The character with that id makes one clone for each of them.
+when bc "frame: icons":
+    if my.role == 0:
+        count_icons()
+        if my.found > my.icons:
+            make_icons()
+            bc "layers: top only"
+        if my.icons > 0:
+            bc "icons: show"
+
+proc make_icons "make a clone for every icon that is missing"() warp:
+    my.role = 13
+    my.kind = "menu icon"
+    repeat my.found - my.icons:
+        my.icons += 1
+        my.nr = my.icons
+        clone
+    my.role = 0
+    my.kind = ""
+
+proc count_icons "count how many icons of me are wanted"() warp:
+    my.found = 0
+    my.i = 1
+    repeat len(icons.id):
+        if icons.id[my.i] == my.id:
+            my.found += 1
+        my.i += 1
+
+when bc "icons: show":
+    if my.role == 13:
+        show_menu_icon()
+
+proc show_menu_icon "show icon number my.nr of me"() warp:
+    ## Find the entry of the list that belongs to this clone.
+    my.found = 0
+    my.i = 1
+    until my.i > len(icons.id) or my.found == my.nr:
+        if icons.id[my.i] == my.id:
+            my.found += 1
+        my.i += 1
+    if my.found < my.nr:
+        hide
+    else:
+        my.i -= 1
+        choose_icon(1)
+        choose_icon(icons.frame[my.i])
+        setsize icons.size[my.i] * ui.scale * placement[6]
+        my.x = (icons.x[my.i] - ui.x) * ui.scale
+        my.y = (icons.y[my.i] - ui.y) * ui.scale
+        goto my.x, my.y
+        effect ghost icons.fade[my.i]
+        if abs(xpos() - my.x) > 2 or abs(ypos() - my.y) > 2:
+            hide
+        else:
+            show
+
+## NO STUTTERS: Scratch prepares a vector picture when it is seen for the first time, which takes a moment. So while the song is loading,
+## eight nearly invisible clones show every costume once.
+when bc "song: warm up":
+    if my.role == 0 and my.warmed == 0 and has(role.id, my.id):
+        make_warm_clones()
+        repeat my.total / 8 + 1:
+            wait 0
+
+proc make_warm_clones "make the eight clones"() warp:
+    my.warmed = 1
+    my.role = 20
+    my.kind = "warm"
+    my.warm = 0
+    repeat 8:
+        my.warm += 1
+        clone
+    my.role = 0
+    my.kind = ""
+
+proc wear "wear costume %s"(n) warp:
+    costume 0 + $n
+
+proc draw_everything_once "show every eighth costume, then disappear"():
+    goto 0, 0
+    setsize 100 * stage.zoom * screen.k * placement[3]
+    effect ghost 99
+    show
+    until my.warm > my.total:
+        wear(my.warm)
+        my.warm += 8
+        wait 0
+    delclone
+
+section "5. LAYERS AND CLEAN-UP" ""
+
+## The character sprites themselves wait here. Their clones appear right behind them.
+when bc "layer 01 stage back":
+    if my.role == 0:
+        front
+
+when bc "layer 02 girlfriend":
+    if my.role == 3:
+        front
+
+when bc "layer 04 opponent":
+    if my.role == 2 and my.kind == "body" or my.role == 11:
+        front
+
+when bc "layer 05 player":
+    if my.role == 1 and my.kind == "body" or my.role == 12:
+        front
+
+when bc "layer 10 strums":
+    if my.kind == "icon":
+        front
+
+when bc "layer 14 icons":
+    if my.role == 13:
+        front
+
+when bc "state: leave":
+    if my.role > 0:
+        delclone
+    else:
+        my.icons = 0
+
+when flag:
+    hide
+    my.warmed = 0
+    my.icons = 0
+
+when bc "song: prepare":
+    if my.role == 0:
+        role.taken[1] = ""
+        role.taken[2] = ""
+        role.taken[3] = ""
+
+section "6. CHARACTER EDITOR" "Lets the Character Editor change the lists of this sprite. Save the project afterwards and the changes stay."
+
+when bc "editor: open character":
+    if my.role == 0 and edit.id == my.id:
+        edit.names.clear()
+        edit.fps.clear()
+        edit.loop.clear()
+        edit.x.clear()
+        edit.y.clear()
+        edit.place.clear()
+        edit.count.clear()
+        copy_to_editor()
+
+proc copy_to_editor "give my animations to the editor"() warp:
+    my.i = 1
+    repeat len(my.anims):
+        ## The health icons are not an animation.
+        if not my.anims[my.i] == "icon":
+            edit.names.add(my.anims[my.i])
+            edit.fps.add(my.fps[my.i])
+            edit.loop.add(my.loop[my.i])
+            edit.x.add(my.ox[my.i])
+            edit.y.add(my.oy[my.i])
+            edit.count.add(my.count[my.i])
+        my.i += 1
+    my.i = 1
+    repeat 5:
+        edit.place.add(placement[my.i])
+        my.i += 1
+
+when bc "editor: save character":
+    if my.role == 0 and edit.save_id == my.id:
+        copy_from_editor()
+
+proc copy_from_editor "take the changes of the editor"() warp:
+    animations.clear()
+    my.i = 1
+    repeat len(edit.names):
+        my.k = find(my.anims, edit.names[my.i])
+        my.fps[my.k] = edit.fps[my.i]
+        my.loop[my.k] = edit.loop[my.i]
+        my.ox[my.k] = edit.x[my.i]
+        my.oy[my.k] = edit.y[my.i]
+        my.word = "once"
+        if my.loop[my.k] == 1:
+            my.word = "loop"
+        animations.add(join(edit.names[my.i], " ", my.fps[my.k], join(" ", my.word, " ", my.ox[my.k], " ", my.oy[my.k])))
+        my.i += 1
+    my.i = 1
+    repeat 5:
+        placement[my.i] = edit.place[my.i]
+        my.i += 1
+
+## In the editor two clones are shown: the see-through "ghost" stays in the idle pose, so you can line the others up with it.
+when bc "editor: show character":
+    if my.role > 0:
+        delclone
+    elif edit.id == my.id:
+        my.kind = "ghost"
+        my.role = 11
+        clone
+        my.kind = "edited"
+        my.role = 12
+        clone
+        my.role = 0
+        my.kind = ""
+
+when bc "frame: draw":
+    if my.role == 11 or my.role == 12:
+        if game.state == "character editor":
+            draw_edited()
+        else:
+            delclone
+
+proc draw_edited "show the character in the editor"() warp:
+    my.j = edit.row
+    my.frame = floor((engine.clock - edit.start) * edit.fps[my.j])
+    if my.kind == "ghost":
+        my.j = find(edit.names, "idle")
+        if my.j == 0:
+            my.j = find(edit.names, "danceLeft")
+        my.frame = 0
+    if my.frame >= edit.count[my.j]:
+        if edit.loop[my.j] == 1:
+            my.frame = my.frame % edit.count[my.j]
+        else:
+            my.frame = edit.count[my.j] - 1
+    costume my.first[find(my.anims, edit.names[my.j])] + my.frame
+    setsize 100 * edit.zoom * edit.place[3] * screen.k
+    goto (85 + (edit.place[1] + edit.x[my.j]) * edit.zoom) * screen.k, (45 - screen.top + (edit.place[2] + edit.y[my.j]) * edit.zoom) * screen.k
+    effect ghost 0
+    if my.kind == "ghost":
+        effect ghost 65
+        effect brightness 20
+    show

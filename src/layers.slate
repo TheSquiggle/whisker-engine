@@ -1,0 +1,14 @@
+local layer.i = 0
+local layer.above = 0
+
+## Clones arrive here in any order. Each one goes to the front, and then back below every clone of its group with a higher number.
+proc raise "go to the front as number %s of layer group %s"(n, group) warp:
+    layer.above = 0
+    layer.i = 1
+    repeat len(layer.raised):
+        if layer.raised[layer.i] > $group * 1000 + $n and layer.raised[layer.i] < $group * 1000 + 1000:
+            layer.above += 1
+        layer.i += 1
+    front
+    backward layer.above
+    layer.raised.add($group * 1000 + $n)

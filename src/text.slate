@@ -1,0 +1,161 @@
+section "TEXT" "Draws everything that was written with the 'write' block. Every letter is a clone with a vector costume, so text is sharp at any size."
+local my.id = 0
+local my.pool = 0
+local my.i = 0
+local my.j = 0
+local my.x = 0
+local my.y = 0
+local my.w = 0
+local my.k = 0
+local my.font = ""
+local my.hue = 0
+local my.bright = 0
+local my.wave = 0
+local my.sign = ""
+local my.seen = ""
+llist style.names = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "rose"]
+llist style.hues = [0, 16, 27, 72, 104, 122, 150, 184, 193]
+
+when bc "frame: text":
+    if my.id == 0:
+        ## The letters only have to be chosen again when the words change. Moving, growing and fading text costs nothing extra.
+        my.sign = join(all(text.string), "|", all(text.align), all(text.style))
+        if not my.sign == my.seen:
+            my.seen = my.sign
+            choose_letters()
+        make_clones()
+        ## THE LETTERS WOBBLE: there are three drawings of every white bold letter, and 8 times a second it is the turn of the next one.
+        text.drawing = floor(ui.clock * 8) % 3
+        if text.drawing > 0:
+            text.drawing = 95 + text.drawing * 95
+        if my.pool > 0:
+            bc "text: show"
+
+proc make_clones "make sure there is a clone for every letter"() warp:
+    repeat len(glyph.costume) - my.pool:
+        if my.pool < 215:
+            my.pool += 1
+            my.id = my.pool
+            clone
+            my.id = 0
+
+## Turns every written line into single letters. glyph.x is the distance from the start of the line at size 100.
+proc choose_letters "choose the letters"() warp:
+    glyph.costume.clear()
+    glyph.line.clear()
+    glyph.x.clear()
+    glyph.hue.clear()
+    glyph.bright.clear()
+    glyph.wave.clear()
+    my.i = 1
+    repeat len(text.string):
+        read_style(text.style[my.i])
+        my.x = 0
+        if not text.align[my.i] == "left":
+            measure(text.string[my.i])
+            my.x = 0 - my.w
+            if text.align[my.i] == "center":
+                my.x = my.x / 2
+        my.j = 1
+        repeat strlen(text.string[my.i]):
+            ## A letter this font does not have becomes a space.
+            costume join(my.font, " ")
+            costume join(my.font, letter(my.j, text.string[my.i]))
+            my.w = font.width[costnum()]
+            if not costname() == join(my.font, " "):
+                glyph.costume.add(costnum())
+                glyph.line.add(my.i)
+                glyph.x.add(my.x + my.w / 2)
+                glyph.hue.add(my.hue)
+                glyph.bright.add(my.bright)
+                glyph.wave.add(my.wave)
+            my.x += my.w
+            my.j += 1
+        my.i += 1
+
+proc measure "measure how wide %s is"(words) warp:
+    my.w = 0
+    my.j = 1
+    repeat strlen($words):
+        costume join(my.font, " ")
+        costume join(my.font, letter(my.j, $words))
+        my.w += font.width[costnum()]
+        my.j += 1
+
+## STYLES: "bold" is the big menu font, "wave" makes the letters dance, a color name gives the letters that color.
+proc read_style "read the style %s"(style) warp:
+    my.hue = 0
+    my.bright = 0
+    my.wave = 0
+    if contains($style, "wave"):
+        my.wave = 1
+    my.k = 0
+    my.j = 1
+    repeat len(style.names):
+        if contains($style, style.names[my.j]):
+            my.k = my.j
+        my.j += 1
+    if my.k > 0:
+        my.hue = style.hues[my.k]
+        my.bright = 20
+        my.font = "c:"
+        if contains($style, "bold"):
+            my.font = "d:"
+    else:
+        my.font = "w:"
+        if contains($style, "bold"):
+            my.font = "b:"
+    if contains($style, "dim"):
+        my.wave += 10
+
+when bc "text: show":
+    if my.id > 0:
+        show_letter()
+
+proc show_letter "show letter number my.id"() warp:
+    if my.id > len(glyph.costume):
+        hide
+    else:
+        my.k = glyph.line[my.id]
+        my.x = (text.x[my.k] + glyph.x[my.id] * text.size[my.k] / 100 - ui.x) * ui.scale
+        my.y = (text.y[my.k] - ui.y) * ui.scale
+        my.w = text.fade[my.k]
+        my.j = glyph.wave[my.id]
+        if my.j > 9:
+            my.j -= 10
+            my.w += (100 - my.w) * 0.5
+        if my.j > 0:
+            my.y += sin(ui.clock * 300 - my.id * 35) * text.size[my.k] * 0.03 * ui.scale
+        ## Costumes: 95 white letters, 95 colored ones, 95 bold ones, 95 bold colored ones, and then two more drawings of the bold ones.
+        my.k = 0 + glyph.costume[my.id]
+        if my.k > 190 and my.k < 286:
+            my.k += text.drawing
+        costume my.k
+        my.k = glyph.line[my.id]
+        setsize text.size[my.k] * ui.scale
+        goto my.x, my.y
+        effect color glyph.hue[my.id]
+        effect brightness glyph.bright[my.id]
+        effect ghost my.w
+        if my.w >= 100 or abs(ypos() - my.y) > 2 or abs(xpos() - my.x) > 2:
+            hide
+        else:
+            show
+
+## Scratch allows 300 clones. Menus need many, so most of them make room before a song or an editor starts.
+when bc "state: leave":
+    if game.next == "play" or contains(game.next, " editor"):
+        if my.id > 90:
+            delclone
+        if my.id == 0 and my.pool > 90:
+            my.pool = 90
+
+when flag:
+    hide
+    cleareffects
+    my.pool = 0
+    my.seen = ""
+    glyph.costume.clear()
+
+when bc "layer 14 text":
+    raise(my.id, 3)

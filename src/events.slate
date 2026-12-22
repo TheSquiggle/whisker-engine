@@ -1,0 +1,488 @@
+section "1. EVENTS" "Runs the event list of the song at the right moments. The same commands can be sent by any sprite with the 'run event' block."
+local my.i = 0
+local my.next = 1
+local my.r = 0
+local my.t = 0
+local my.e = 0
+local my.a = 0
+local my.b = 0
+local my.name = ""
+local my.word = ""
+local my.old_bop = 0
+local my.goal = 0
+llist my.replayed = ["Mod", "ModReset", "ScrollSpeed", "SetBPM"]
+llist my.args = ["", "", "", "", "", ""]
+llist tween.what
+llist tween.from
+llist tween.to
+llist tween.start
+llist tween.length
+llist tween.ease
+
+when bc "song: prepare":
+    prepare_events()
+
+when bc "camera: place":
+    place_camera()
+
+proc prepare_events "forget everything from the last song"() warp:
+    my.old_bop = -99
+    normal_modifiers()
+    my.i = 1
+    repeat 3:
+        role.anim[my.i] = ""
+        role.holding[my.i] = 0
+        role.ghost[my.i] = 0
+        role.scale[my.i] = 1
+        my.i += 1
+
+proc normal_modifiers "stop all tweens and bring all modifiers back"() warp:
+    my.next = 1
+    tween.what.clear()
+    tween.from.clear()
+    tween.to.clear()
+    tween.start.clear()
+    tween.length.clear()
+    tween.ease.clear()
+    mod.active = 0
+    my.i = 1
+    repeat 2 * len(mod.names):
+        mod.values[my.i] = mod.base[my.i]
+        ## The modifier menu can switch some of them on for every song.
+        if not mod.base[my.i] == 0:
+            mod.active = 1
+        my.i += 1
+
+proc place_camera "put the camera at its starting place"() warp:
+    cam.base_zoom = stage.zoom
+    cam.zoom = stage.zoom
+    cam.bop = 1
+    cam.hud = 1
+    cam.bop_every = 4
+    cam.bop_power = 1
+    cam.shake = 0
+    cam.follow = 1
+    cam.sway_x = 0
+    cam.sway_y = 0
+    cam.push_x = 0
+    cam.push_y = 0
+    focus(2)
+    focus(3)
+    cam.x = cam.target_x
+    cam.y = cam.target_y
+
+when bc "frame: events":
+    ## 1. events from the song's list whose time has come
+    run_song_events()
+    ## 2. commands sent by scripts
+    run_commands()
+    ## 3. everything that is still moving
+    run_tweens()
+    move_camera()
+
+proc run_song_events "run the events that are due"() warp:
+    until my.next > len(events.time) or events.time[my.next] > song.time:
+        my.i = my.next
+        my.next += 1
+        run_event(events.name[my.i], events.v1[my.i], events.v2[my.i], events.v3[my.i], events.v4[my.i], events.v5[my.i], events.time[my.i])
+
+## Commands are stored as 6 items in a row: name and five values.
+proc run_commands "run the commands of other sprites"() warp:
+    until len(command.queue) < 6:
+        my.i = 1
+        repeat 6:
+            my.args[my.i] = command.queue[1]
+            command.queue.del(1)
+            my.i += 1
+        run_event(my.args[1], my.args[2], my.args[3], my.args[4], my.args[5], my.args[6], song.time)
+
+## ALL BUILT-IN EVENTS ARE HERE. To add your own, copy one "if" and change it.
+## An unknown name is passed on as the onEvent hook, so your own scripts can handle it instead.
+proc run_event "run event %s with %s %s %s %s %s at time %s"(name, v1, v2, v3, v4, v5, time) warp:
+    my.name = $name
+    if my.name == "FocusCamera":
+        ## FocusCamera who [beats] [ease]
+        find_role($v1)
+        focus(my.r)
+        if $v2 > 0:
+            cam.follow = 0
+            tween("cam x", cam.x, cam.target_x, $v2, $v3, $time)
+            tween("cam y", cam.y, cam.target_y, $v2, $v3, $time)
+        else:
+            drop_tween("cam x")
+            drop_tween("cam y")
+            cam.follow = 1
+    if my.name == "ZoomCamera":
+        ## ZoomCamera zoom [beats] [ease] - 1 is the normal zoom of the stage
+        tween("zoom", cam.base_zoom, $v1 * stage.zoom, $v2, $v3, $time)
+    if my.name == "PlayAnimation":
+        ## PlayAnimation who animation
+        find_role($v1)
+        if my.r > 0:
+            role.anim[my.r] = $v2
+            role.tick[my.r] = role.tick[my.r] + 1
+    if my.name == "ScrollSpeed":
+        ## ScrollSpeed factor [beats] [ease] - 1 is the normal speed of the song, 2 is twice as fast
+        tween("speed", song.speed, song.base_speed * $v1, $v2, $v3, $time)
+    if my.name == "CameraBop":
+        ## CameraBop every_how_many_beats power
+        cam.bop_every = $v1
+        cam.bop_power = $v2
+    if my.name == "Bop":
+        ## Bop power - one single camera bump, right now
+        bop($v1)
+    if my.name == "Shake":
+        ## Shake power beats
+        tween("shake", $v1, 0, $v2, "linear", $time)
+    if my.name == "Flash":
+        ## Flash color beats
+        if opt.flashing == 1:
+            flash.color = $v1
+            tween("flash", 100, 0, $v2, "linear", $time)
+    if my.name == "ChangeCharacter":
+        ## ChangeCharacter who new_character
+        find_role($v1)
+        role.id[my.r] = $v2
+        bc "song: make characters"
+        bc "layers: arrange"
+    if my.name == "Move":
+        ## Move who x y beats ease - walks a character to a new place
+        find_role($v1)
+        tween(join("role x ", my.r), role.x[my.r], $v2, $v4, $v5, $time)
+        tween(join("role y ", my.r), role.y[my.r], $v3, $v4, $v5, $time)
+    if my.name == "FadeCharacter":
+        ## FadeCharacter who amount beats - 0 is solid, 100 is invisible
+        find_role($v1)
+        tween(join("role g ", my.r), role.ghost[my.r], $v2, $v3, "linear", $time)
+    if my.name == "SetBPM":
+        song.bpm_beat += ($time - song.bpm_time) / song.beat_ms
+        song.bpm_time = $time
+        song.bpm = $v1
+        song.beat_ms = 60000 / $v1
+    if my.name == "SetHealth":
+        play.health = $v1 / 50
+    if my.name == "Mod":
+        ## Mod modifier percent [beats] [ease] [player/opponent/both]
+        if opt.modcharts == 1:
+            start_modifier($v1, $v2, $v3, $v4, $v5, $time)
+    if my.name == "ModReset":
+        ## ModReset [beats] [ease] - every modifier goes back to normal
+        reset_modifiers($v1, $v2, $time)
+    ## Not in the list above? Then it is a custom event: pass it on.
+    if not has(events.built_in, my.name):
+        hook.name.add(join("onEvent:", my.name))
+        hook.a.add($v1)
+        hook.b.add($v2)
+        hook.c.add($v3)
+        hook.d.add($v4)
+        hook.e.add($v5)
+
+## Accepts the names people know from other engines.
+proc find_role "find out who %s is"(who) warp:
+    my.r = 0
+    if $who == "player" or $who == "bf" or $who == "boyfriend" or $who == 1:
+        my.r = 1
+    elif $who == "opponent" or $who == "dad" or $who == 2:
+        my.r = 2
+    elif $who == "girlfriend" or $who == "gf" or $who == 3:
+        my.r = 3
+
+section "2. MODCHART" "Starts modifiers. The Notes sprite is the part that bends the notes with them."
+
+## The list of modifiers. The order is important: the Notes sprite reads them by number.
+when bc "mods: setup":
+    mod.names.clear()
+    mod.values.clear()
+    add_modifier("x")
+    add_modifier("y")
+    add_modifier("angle")
+    add_modifier("alpha")
+    add_modifier("stealth")
+    add_modifier("dark")
+    add_modifier("reverse")
+    add_modifier("split")
+    add_modifier("cross")
+    add_modifier("alternate")
+    add_modifier("center")
+    add_modifier("flip")
+    add_modifier("invert")
+    add_modifier("drunk")
+    add_modifier("tipsy")
+    add_modifier("beat")
+    add_modifier("wave")
+    add_modifier("boost")
+    add_modifier("brake")
+    add_modifier("tornado")
+    add_modifier("zigzag")
+    add_modifier("bounce")
+    add_modifier("bumpy")
+    add_modifier("mini")
+    add_modifier("dizzy")
+    add_modifier("confusion")
+    add_modifier("hidden")
+    add_modifier("sudden")
+    add_modifier("blink")
+    add_modifier("speed")
+    add_modifier("rotate")
+    add_modifier("x1")
+    add_modifier("x2")
+    add_modifier("x3")
+    add_modifier("x4")
+    add_modifier("y1")
+    add_modifier("y2")
+    add_modifier("y3")
+    add_modifier("y4")
+    zero_modifiers()
+
+proc zero_modifiers "set every modifier to 0"() warp:
+    mod.values.clear()
+    mod.base.clear()
+    repeat 2 * len(mod.names):
+        mod.values.add(0)
+        mod.base.add(0)
+
+proc add_modifier "add modifier %s"(name) warp:
+    mod.names.add($name)
+
+## mod.values holds the numbers for the opponent first, then the numbers for the player.
+proc start_modifier "modifier %s to %s in %s beats, ease %s, for %s, time %s"(name, percent, beats, ease, who, time) warp:
+    my.a = find(mod.names, $name)
+    if my.a > 0:
+        mod.active = 1
+        if not ($who == "player" or $who == 1):
+            tween(join("mod ", my.a), mod.values[my.a], $percent, $beats, $ease, $time)
+        if not ($who == "opponent" or $who == 2):
+            tween(join("mod ", my.a + len(mod.names)), mod.values[my.a + len(mod.names)], $percent, $beats, $ease, $time)
+
+proc reset_modifiers "bring every modifier back in %s beats, ease %s, time %s"(beats, ease, time) warp:
+    my.a = 1
+    repeat len(mod.values):
+        ## Skip the ones that are normal and not moving.
+        if not mod.values[my.a] == mod.base[my.a] or has(tween.what, join("mod ", my.a)):
+            tween(join("mod ", my.a), mod.values[my.a], mod.base[my.a], $beats, $ease, $time)
+        my.a += 1
+
+## The Modchart Editor can show any moment of a song. For that, all modifiers up to there are run again in every frame, one after the other.
+when bc "modchart: replay":
+    replay()
+
+proc replay "work out all modifiers for the moment song.time"() warp:
+    my.goal = song.time
+    normal_modifiers()
+    song.speed = song.base_speed
+    song.bpm = songs.bpm[song.index]
+    song.beat_ms = 60000 / song.bpm
+    song.bpm_time = 0
+    song.bpm_beat = 0
+    until my.next > len(events.time) or events.time[my.next] > my.goal:
+        if has(my.replayed, events.name[my.next]):
+            song.time = events.time[my.next]
+            run_tweens()
+            if events.name[my.next] == "Mod":
+                start_modifier(events.v1[my.next], events.v2[my.next], events.v3[my.next], events.v4[my.next], events.v5[my.next], song.time)
+            else:
+                run_event(events.name[my.next], events.v1[my.next], events.v2[my.next], events.v3[my.next], "", "", song.time)
+        my.next += 1
+    song.time = my.goal
+    run_tweens()
+    song.beat = song.bpm_beat + (song.time - song.bpm_time) / song.beat_ms
+
+section "3. TWEENS" "A tween moves one number smoothly from A to B."
+
+## Starts a tween. An older tween of the same thing is replaced. 0 beats means: jump there right now.
+proc tween "move %s from %s to %s in %s beats, ease %s, time %s"(what, from, to, beats, ease, time) warp:
+    drop_tween($what)
+    if $beats > 0:
+        tween.what.add($what)
+        tween.from.add(0 + $from)
+        tween.to.add(0 + $to)
+        tween.start.add($time)
+        tween.length.add($beats * song.beat_ms)
+        tween.ease.add($ease)
+    else:
+        set_value($what, 0 + $to)
+
+proc drop_tween "stop moving %s"(what) warp:
+    my.b = find(tween.what, $what)
+    if my.b > 0:
+        delete_tween(my.b)
+
+proc delete_tween "delete tween %s"(n) warp:
+    tween.what.del($n)
+    tween.from.del($n)
+    tween.to.del($n)
+    tween.start.del($n)
+    tween.length.del($n)
+    tween.ease.del($n)
+
+proc run_tweens "move every tween along"() warp:
+    my.i = 1
+    until my.i > len(tween.what):
+        my.t = (song.time - tween.start[my.i]) / tween.length[my.i]
+        if my.t >= 1:
+            set_value(tween.what[my.i], tween.to[my.i])
+            delete_tween(my.i)
+        else:
+            if my.t < 0:
+                my.t = 0
+            ease(tween.ease[my.i])
+            set_value(tween.what[my.i], tween.from[my.i] + (tween.to[my.i] - tween.from[my.i]) * my.e)
+            my.i += 1
+
+## Writes a tweened number to the place it belongs.
+proc set_value "set %s to %s"(what, value) warp:
+    if contains($what, "mod "):
+        read_number($what, 5)
+        mod.values[my.word] = $value
+    if $what == "zoom":
+        cam.base_zoom = $value
+    if $what == "cam x":
+        cam.x = $value
+    if $what == "cam y":
+        cam.y = $value
+    if $what == "speed":
+        song.speed = $value
+    if $what == "shake":
+        cam.shake = $value
+    if $what == "flash":
+        flash.amount = $value
+    if contains($what, "role x "):
+        read_number($what, 8)
+        role.x[my.word] = $value
+    if contains($what, "role y "):
+        read_number($what, 8)
+        role.y[my.word] = $value
+    if contains($what, "role g "):
+        read_number($what, 8)
+        role.ghost[my.word] = $value
+
+proc read_number "read the number in %s from letter %s"(words, from) warp:
+    my.word = join(letter($from, $words), letter($from + 1, $words))
+
+## EASES: linear, or a shape (sine quad cube quart quint expo circ back elastic bounce) followed by In, Out or InOut.
+## Reads my.t (0 to 1) and gives my.e. "In" is the plain shape, "Out" is the same shape backwards.
+proc ease "ease my.t with %s"(name) warp:
+    if $name == "" or $name == "linear":
+        my.e = my.t
+    elif $name == "elasticInOut":
+        ## The original game has its own formula for this one. Tutorial's camera uses it.
+        if my.t < 0.5:
+            my.e = -0.5 * exp(6.931 * (my.t - 0.5)) * sin((my.t - 0.6) * 900)
+        else:
+            my.e = 1 + 0.5 * exp(-6.931 * (my.t - 0.5)) * sin((my.t - 0.6) * 900)
+    elif contains($name, "InOut"):
+        if my.t < 0.5:
+            ease_in($name, my.t * 2)
+            my.e = my.e / 2
+        else:
+            ease_in($name, 2 - my.t * 2)
+            my.e = 1 - my.e / 2
+    elif contains($name, "Out"):
+        ease_in($name, 1 - my.t)
+        my.e = 1 - my.e
+    else:
+        ease_in($name, my.t)
+
+proc ease_in "shape %s at %s"(name, t) warp:
+    my.e = $t
+    if contains($name, "sine"):
+        my.e = 1 - cos($t * 90)
+    if contains($name, "quad"):
+        my.e = $t * $t
+    if contains($name, "cub"):
+        my.e = $t * $t * $t
+    if contains($name, "quart"):
+        my.e = $t * $t * $t * $t
+    if contains($name, "quint"):
+        my.e = $t * $t * $t * $t * $t
+    if contains($name, "expo"):
+        my.e = exp(6.931 * ($t - 1))
+    if contains($name, "circ"):
+        my.e = 1 - sqrt(1 - $t * $t)
+    if contains($name, "back"):
+        my.e = $t * $t * (2.70158 * $t - 1.70158)
+    if contains($name, "elastic"):
+        my.e = 0 - exp(6.931 * ($t - 1)) * sin(($t - 1.1) * 900)
+    if contains($name, "bounce"):
+        bounce(1 - $t)
+        my.e = 1 - my.e
+
+proc bounce "bounce shape at %s"(t) warp:
+    if $t < 0.3636:
+        my.e = 7.5625 * $t * $t
+    elif $t < 0.7273:
+        my.e = 7.5625 * ($t - 0.5455) * ($t - 0.5455) + 0.75
+    elif $t < 0.9091:
+        my.e = 7.5625 * ($t - 0.8182) * ($t - 0.8182) + 0.9375
+    else:
+        my.e = 7.5625 * ($t - 0.9545) * ($t - 0.9545) + 0.984375
+
+section "4. CAMERA" "The world camera: where it looks, how far it zooms and how it bumps to the beat."
+
+proc focus "look at character %s"(who) warp:
+    if $who > 0 and not role.id[$who] == "":
+        cam.focus = $who
+        cam.target_x = role.x[$who] + role.focus_x[$who]
+        cam.target_y = role.y[$who] + role.focus_y[$who]
+
+proc bop "bump the camera with power %s"(power) warp:
+    if opt.cam_zoom == 1:
+        cam.bop = 1 + 0.015 * $power
+        cam.hud = 1 + 0.03 * $power
+
+proc move_camera "move the camera"() warp:
+    ## These two lines are the original game's follow speed (4% per frame at 60 FPS), rewritten so it is the same at any FPS.
+    if cam.follow == 1:
+        my.a = 1 - exp(ln(0.96) * 60 * engine.dt)
+        cam.x += (cam.target_x - cam.x) * my.a
+        cam.y += (cam.target_y - cam.y) * my.a
+    if cam.bop_every > 0 and beat.current > -1 and not beat.current == my.old_bop:
+        my.old_bop = beat.current
+        if beat.current % cam.bop_every == 0:
+            bop(cam.bop_power)
+    my.a = exp(ln(0.95) * 60 * engine.dt)
+    cam.bop = 1 + (cam.bop - 1) * my.a
+    cam.hud = 1 + (cam.hud - 1) * my.a
+    cam.zoom = cam.base_zoom * cam.bop
+    ## Leaning into the notes: a quick push that eases back after a moment.
+    if engine.clock - cam.push_at > 0.35:
+        cam.push_x = 0
+        cam.push_y = 0
+    cam.sway_x += (cam.push_x - cam.sway_x) * ease.mid
+    cam.sway_y += (cam.push_y - cam.sway_y) * ease.mid
+    cam.shake_x = 0
+    cam.shake_y = 0
+    if cam.shake > 0 and opt.flashing == 1:
+        cam.shake_x = rand(-1.0, 1.0) * cam.shake
+        cam.shake_y = rand(-1.0, 1.0) * cam.shake
+
+## Turns the camera into numbers the drawing sprites can use directly. This happens in every screen, after everything has moved.
+when bc "frame: camera":
+    finish_camera()
+
+proc finish_camera "work out the final scale and place"() warp:
+    if not (game.state == "play" or game.state == "pause" or game.state == "game over"):
+        cam.zoom = ui.zoom
+        cam.hud = 1
+        cam.sway_x = 0
+        cam.sway_y = 0
+        cam.shake_x = 0
+        cam.shake_y = 0
+    ## Two editors show the world or the notes in their own size.
+    if game.state == "stage editor":
+        cam.zoom = edit.zoom
+    if game.state == "modchart editor":
+        cam.hud = 0.64
+    cam.scale = cam.zoom * screen.k
+    hud.scale = cam.hud * screen.k
+    ui.scale = ui.zoom * screen.k
+    if game.state == "play":
+        ui.scale = hud.scale
+    cam.view_x = cam.x + cam.sway_x - cam.shake_x
+    cam.view_y = cam.y + cam.sway_y - cam.shake_y
+    cam.px = cam.view_x * cam.scale
+    cam.py = cam.view_y * cam.scale
+    ## Plain Scratch puts sprites on whole positions only. Rounding the camera once keeps the whole picture together.
+    if engine.turbowarp == 0:
+        cam.px = round(cam.px)
+        cam.py = round(cam.py)

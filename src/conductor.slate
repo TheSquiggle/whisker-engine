@@ -1,0 +1,513 @@
+section "1. LOADING A SONG" "Reads the chart of the chosen song and gets the stage ready."
+local my.i = 0
+local my.j = 0
+local my.row = ""
+local my.word = ""
+local my.time = 0
+local my.lane = 0
+local my.bpm = 100
+local my.bpm_time = 0
+local my.bpm_beat = 0
+llist my.words
+llist my.map = [1, 2, 3, 4]
+local my.seek = ""
+local my.seek_pos = 0
+local my.seek_exact = 0
+local my.old_rate = 1
+local my.change_at = 0
+local my.changed = 0
+local my.seek_goal = 0
+local my.seek_rate = 1
+local my.old_beat = 0
+local my.old_step = 0
+local my.resuming = 0
+local my.count = 0
+local my.k = 0
+
+## Runs when the play screen opens. The order matters: numbers first, then the chart, then the things you can see.
+when bc "state: enter":
+    if game.state == "play":
+        read_song_info(song.id)
+        reset_play()
+        load.chart.clear()
+        load.events.clear()
+        bcw "song: load"
+        read_chart()
+        read_events()
+        ## Survival: how many seconds a sick hit gives. Songs with few notes give more for each.
+        run.gain = song.length / 1000 * 0.75 / (play.total_notes + 1)
+        bcw "song: prepare"
+        bcw "stage: load"
+        bcw "song: make characters"
+        bcw "camera: place"
+        bc "layers: arrange"
+        ## Every picture of the characters is drawn once now, behind the paint. Nothing stutters later.
+        bcw "song: warm up"
+        ## onCreate: everything exists now, but the countdown has not started.
+        bc "onCreate"
+        start_countdown()
+
+## The Modchart Editor needs the notes and events of a song, but no stage and no countdown.
+when bc "modchart: load":
+    song.level = 99
+    read_song_info(song.id)
+    song.rate = 1
+    reset_play()
+    play.side = 1
+    load.chart.clear()
+    load.events.clear()
+    bcw "song: load"
+    read_chart()
+    read_events()
+    bcw "modchart: prepare"
+
+proc read_song_info "copy the info of song %s"(id) warp:
+    song.index = find(songs.id, $id)
+    song.name = songs.name[song.index]
+    song.bpm = songs.bpm[song.index]
+    song.length = songs.length[song.index] * 1000
+    split(songs.speeds[song.index])
+    ## A song may have fewer difficulties than the menu offered.
+    if song.level > len(my.words):
+        song.level = len(my.words)
+    song.speed = my.words[song.level]
+    split(songs.difficulties[song.index])
+    song.difficulty = my.words[song.level]
+    if opt.scroll_speed > 0:
+        song.speed = opt.scroll_speed
+    song.base_speed = song.speed
+    song.rate = opt.rate
+    ## Endless mode: every lap is a little faster.
+    if game.mode == "endless":
+        song.rate = opt.rate * (1 + 0.06 * (run.lap - 1))
+        if song.rate > 2.5:
+            song.rate = 2.5
+    role.id[1] = songs.player[song.index]
+    role.id[2] = songs.opponent[song.index]
+    role.id[3] = songs.girlfriend[song.index]
+    stage.id = songs.stage[song.index]
+
+proc reset_play "set score, health and the clock back to the start"() warp:
+    play.score = 0
+    play.combo = 0
+    play.best_combo = 0
+    play.misses = 0
+    ## In the long modes you keep your health from the song before.
+    if run.songs == 0 or game.mode == "story":
+        play.health = 1
+    play.health_shown = play.health
+    play.multiplier = opt.multiplier
+    hud.bump = 0
+    play.accuracy = 100
+    play.points = 0
+    play.judged = 0
+    play.sick = 0
+    play.good = 0
+    play.bad = 0
+    play.awful = 0
+    play.last_ms = 0
+    play.nps = 0
+    play.used_help = 0
+    play.side = 1
+    if opt.side == 1:
+        play.side = 2
+    vocals.player = 1
+    vocals.opponent = 1
+    song.beat_ms = 60000 / song.bpm
+    song.bpm_time = 0
+    song.bpm_beat = 0
+    song.running = 0
+    song.started = 0
+    song.muted = 0
+    song.pitch = 120 * ln(song.rate) / ln(2)
+    song.time = -99999
+    song.raw = -99999
+    my.seek = ""
+    my.resuming = 0
+    hook.name.clear()
+    hook.a.clear()
+    hook.b.clear()
+    hook.c.clear()
+    hook.d.clear()
+    hook.e.clear()
+    command.queue.clear()
+
+## Cuts a text at its spaces and puts the pieces in my.words.
+proc split "split %s into words"(line) warp:
+    my.words.clear()
+    my.word = ""
+    my.j = 1
+    repeat strlen($line):
+        if letter(my.j, $line) == " ":
+            if strlen(my.word) > 0:
+                my.words.add(my.word)
+            my.word = ""
+        else:
+            my.word = join(my.word, letter(my.j, $line))
+        my.j += 1
+    if strlen(my.word) > 0:
+        my.words.add(my.word)
+
+## CHART FORMAT: one note per line, "time lane length type".
+## time = milliseconds, or beats when it ends in b (like 32b). lane = 1-4 opponent, 5-8 player (left down up right).
+## length and type can be left out: "9600 5" is a normal short note.
+proc read_chart "read the chart of the song"() warp:
+    notes.time.clear()
+    notes.lane.clear()
+    notes.length.clear()
+    notes.type.clear()
+    notes.state.clear()
+    play.total_notes = 0
+    make_lane_map()
+    my.i = 1
+    repeat len(load.chart):
+        split(load.chart[my.i])
+        if len(my.words) > 1:
+            read_time(my.words[1])
+            my.lane = my.words[2]
+            ## Modifiers: mirror and shuffle move the lanes around, "play as" swaps the two sides.
+            if my.lane < 5:
+                my.lane = my.map[my.lane]
+            else:
+                my.lane = 4 + my.map[my.lane - 4]
+            if play.side == 2:
+                my.lane = (my.lane + 3) % 8 + 1
+            ## Notes normally come in order. If one does not, find the right place for it.
+            my.j = len(notes.time) + 1
+            until my.j == 1 or not notes.time[my.j - 1] > my.time:
+                my.j -= 1
+            notes.time.ins(my.j, my.time)
+            notes.lane.ins(my.j, my.lane)
+            notes.length.ins(my.j, 0 + my.words[3])
+            notes.type.ins(my.j, find(types.id, my.words[4]))
+            notes.state.ins(my.j, 0)
+            if my.lane > 4:
+                play.total_notes += 1
+        my.i += 1
+
+proc make_lane_map "work out where each lane goes"() warp:
+    my.i = 1
+    repeat 4:
+        my.map[my.i] = my.i
+        if opt.mirror == 1:
+            my.map[my.i] = 5 - my.i
+        my.i += 1
+    if opt.shuffle == 1:
+        my.i = 4
+        repeat 3:
+            my.j = rand(1, my.i)
+            my.word = my.map[my.i]
+            my.map[my.i] = my.map[my.j]
+            my.map[my.j] = my.word
+            my.i -= 1
+
+## Turns "9600" or "32b" into milliseconds.
+proc read_time "read the time %s"(t) warp:
+    if letter(strlen($t), $t) == "b":
+        my.word = ""
+        my.j = 1
+        repeat strlen($t) - 1:
+            my.word = join(my.word, letter(my.j, $t))
+            my.j += 1
+        my.time = my.bpm_time + (my.word - my.bpm_beat) * 60000 / my.bpm
+    else:
+        my.time = 0 + $t
+
+## EVENT FORMAT: "time name value1 value2 value3 value4 value5", for example "32b CameraZoom 1.3 1 elasticInOut".
+proc read_events "read the events of the song"() warp:
+    events.time.clear()
+    events.name.clear()
+    events.v1.clear()
+    events.v2.clear()
+    events.v3.clear()
+    events.v4.clear()
+    events.v5.clear()
+    my.bpm = song.bpm
+    my.bpm_time = 0
+    my.bpm_beat = 0
+    my.i = 1
+    repeat len(load.events):
+        split(load.events[my.i])
+        if len(my.words) > 1:
+            read_time(my.words[1])
+            my.j = len(events.time) + 1
+            until my.j == 1 or not events.time[my.j - 1] > my.time:
+                my.j -= 1
+            events.time.ins(my.j, my.time)
+            events.name.ins(my.j, my.words[2])
+            events.v1.ins(my.j, my.words[3])
+            events.v2.ins(my.j, my.words[4])
+            events.v3.ins(my.j, my.words[5])
+            events.v4.ins(my.j, my.words[6])
+            ## The last value takes everything that is left, so custom events can have long texts.
+            my.count = my.words[7]
+            my.k = 8
+            repeat len(my.words) - 7:
+                my.count = join(my.count, " ", my.words[my.k])
+                my.k += 1
+            events.v5.ins(my.j, my.count)
+            ## Beats after a tempo change have to be counted with the new tempo.
+            if my.words[2] == "SetBPM":
+                my.bpm_beat += (my.time - my.bpm_time) * my.bpm / 60000
+                my.bpm_time = my.time
+                my.bpm = my.words[3]
+        my.i += 1
+
+section "2. THE SONG CLOCK" "song.time is the position in the song in milliseconds. Every note, event and beat is worked out from it."
+
+proc start_countdown "start the countdown"() warp:
+    song.zero = timer() + song.beat_ms * 5 / 1000 / song.rate
+    song.raw = -5 * song.beat_ms
+    song.time = song.raw
+    song.beat = -5
+    beat.current = -5
+    step.current = -20
+    my.old_beat = -5
+    my.old_step = -20
+    countdown.step = 0
+    song.running = 1
+
+when bc "frame: song":
+    if song.running == 1:
+        run_clock()
+        find_beat()
+        if song.raw > song.length:
+            song.running = 0
+            bc "song: finished"
+
+proc run_clock "move the song clock"() warp:
+    song.raw = (engine.last_timer - song.zero) * 1000 * song.rate
+    ## The music starts on the first frame after 0, and the clock is lined up with that exact frame.
+    if song.started == 0 and song.raw >= 0:
+        song.started = 1
+        song.zero = engine.last_timer
+        song.raw = 0
+        bc "song: start audio"
+        bc "onSongStart"
+    if my.seek == "ahead":
+        wait_for_music()
+    song.time = song.raw - opt.offset
+
+proc find_beat "work out the beat and the step"() warp:
+    song.beat = song.bpm_beat + (song.time - song.bpm_time) / song.beat_ms
+    song.step = song.beat * 4
+    step.current = floor(song.step)
+    beat.current = floor(song.beat)
+    if step.current > my.old_step:
+        my.old_step = step.current
+        bc "onStepHit"
+    if beat.current > my.old_beat:
+        my.old_beat = beat.current
+        bc "onBeatHit"
+        if beat.current > -5 and beat.current < 0:
+            countdown.step = beat.current + 5
+            bc "countdown: tick"
+            bc "onCountdownTick"
+
+section "3. PAUSE" "Scratch can not pause a sound or start it in the middle. So while the game is paused, the music goes on silently at 1/8 of its speed. After a while it is started again and replayed silently at 4x speed until it is back at the right spot."
+# my.seek is the state of the silent music: mute, muted, slow, restart, rush, slow again, final
+
+when bc "game: pause":
+    if game.state == "play" and song.running == 1:
+        song.running = 0
+        game.state = "pause"
+        my.seek_goal = song.raw
+        my.resuming = 0
+        my.changed = 0
+        if my.seek == "ahead":
+            ## Paused again right away: the music is still silent and slow.
+            my.seek = "slow"
+        else:
+            ## First the music goes silent. It slows down two frames later, so nobody hears that.
+            my.seek = "mute"
+            my.seek_pos = song.raw
+            my.seek_rate = song.rate
+        song.muted = 1
+        bc "onPause"
+
+when bc "game: resume":
+    if game.state == "pause" and my.resuming == 0:
+        my.resuming = 1
+
+when bc "frame: draw":
+    if game.state == "pause":
+        if song.started == 0:
+            ## Paused during the countdown: there is no music to line up.
+            if my.resuming == 1:
+                finish_resume()
+        else:
+            follow_seek()
+
+## my.seek_pos is where the silent music is right now.
+proc follow_seek "keep the silent music close to the pause position"() warp:
+    my.seek_pos += engine.dt * 1000 * my.seek_rate
+    if my.seek == "mute":
+        my.seek = "muted"
+    elif my.seek == "muted":
+        my.seek = "slow"
+        set_rate(0.125)
+        my.changed = 0
+    elif my.seek == "restart":
+        my.seek = "rush"
+        my.seek_exact = 0
+        my.seek_pos = 0
+        my.changed = 1
+        bc "song: start audio"
+    elif my.changed == 1:
+        ## The speed changed in the last frame. Correct the position with the exact moment it happened.
+        my.changed = 0
+        if my.seek_exact > 0 or my.seek_pos > 200:
+            my.seek_exact += (song.sound_changed - my.change_at) * 1000 * my.old_rate
+            my.seek_pos = my.seek_exact + (days() * 86400 - song.sound_changed) * 1000 * my.seek_rate
+        my.change_at = song.sound_changed
+    elif my.seek == "rush":
+        if my.seek_pos > my.seek_goal - 90 * my.seek_rate:
+            my.seek = "slow"
+            set_rate(0.125)
+        elif my.resuming == 1 and my.seek_rate < 8 and my.seek_goal - my.seek_pos > 2500:
+            ## The player is waiting, so hurry.
+            set_rate(8)
+    elif my.seek == "slow":
+        if my.resuming == 0 and my.seek_pos > my.seek_goal + 1500:
+            ## Crept too far ahead. Start the song again and rush back.
+            my.seek = "restart"
+            bc "song: stop audio"
+            set_rate(4)
+        elif my.resuming == 1 and my.seek_pos < my.seek_goal - 5:
+            my.seek = "final"
+            set_rate(1)
+        elif my.resuming == 1:
+            finish_resume()
+    elif my.seek == "final" and my.seek_pos >= my.seek_goal:
+        my.seek_goal = my.seek_pos
+        finish_resume()
+
+proc set_rate "play the silent music %s times as fast"(rate) warp:
+    my.old_rate = my.seek_rate
+    my.seek_rate = $rate
+    my.changed = 1
+    song.pitch = 120 * ln($rate) / ln(2)
+    bc "song: set pitch"
+
+proc finish_resume "hand the clock back to the song"() warp:
+    song.zero = engine.last_timer - my.seek_goal / 1000 / song.rate
+    my.resuming = 0
+    game.state = "play"
+    song.running = 1
+    ## If the music crept ahead, it stays silent and slow until the game has caught up with it.
+    if my.seek_pos > my.seek_goal + 5:
+        my.seek = "ahead"
+    else:
+        my.seek = ""
+        normal_music()
+    bc "onResume"
+
+proc normal_music "back to normal speed and volume"() warp:
+    song.pitch = 120 * ln(song.rate) / ln(2)
+    song.muted = 0
+    bc "song: set pitch"
+
+proc wait_for_music "the game catches up with the music"() warp:
+    my.seek_pos += engine.dt * 1000 * my.seek_rate
+    if song.raw >= my.seek_pos:
+        my.seek = ""
+        song.raw = my.seek_pos
+        song.zero = engine.last_timer - song.raw / 1000 / song.rate
+        normal_music()
+
+section "4. THE END OF A SONG" "Adds the song to the run, then opens the next song or the results. A 'run' is everything between choosing a song and seeing the results: one song in Freeplay, a whole week in Story Mode."
+
+## GAME MODES (game.mode):
+## freeplay = one song, story = the songs of a week, marathon = your own list of songs, endless = the same song again and again, faster every time,
+## survival = random songs until the time runs out, chart = a test from the Chart Editor.
+when bc "song: finished":
+    bc "onSongEnd"
+    wait 0.3
+    if game.mode == "chart":
+        game.next = edit.back_to
+    else:
+        bcw "score: save"
+        add_to_run()
+        choose_next()
+    bc "state: change"
+
+## Losing in marathon, endless or survival ends the run and shows the results.
+when bc "run: over":
+    song.running = 0
+    add_to_run()
+    game.next = "results"
+    bc "state: change"
+
+## Menus send this before a new run starts.
+when bc "run: reset":
+    run.songs = 0
+    run.lap = 1
+    run.time = 30
+    run.total = 0
+    run.score = 0
+    run.sick = 0
+    run.good = 0
+    run.bad = 0
+    run.awful = 0
+    run.misses = 0
+    run.combo = 0
+    run.points = 0
+    run.judged = 0
+    run.notes = 0
+    run.helped = 0
+    run.deaths = 0
+
+proc add_to_run "add this song to the run"() warp:
+    run.score += floor(play.score)
+    run.sick += play.sick
+    run.good += play.good
+    run.bad += play.bad
+    run.awful += play.awful
+    run.misses += play.misses
+    run.points += play.points
+    run.judged += play.judged
+    ## After a loss only the notes that came by count.
+    if play.health <= 0:
+        run.notes += play.judged
+    else:
+        run.notes += play.total_notes
+        run.songs += 1
+    if play.best_combo > run.combo:
+        run.combo = play.best_combo
+    if play.used_help == 1 or play.botplay == 1 or play.practice == 1 or opt.rate < 1:
+        run.helped = 1
+
+proc choose_next "choose what comes next"() warp:
+    game.next = "results"
+    if game.mode == "endless":
+        run.lap += 1
+        game.next = "play"
+    elif game.mode == "survival":
+        pick_random_song()
+        game.next = "play"
+    elif game.mode == "story" or game.mode == "marathon":
+        ## run.queue holds the songs that are still to come, separated by spaces. The first one was just played.
+        split(run.queue)
+        my.words.del(1)
+        run.queue = ""
+        my.count = 1
+        repeat len(my.words):
+            run.queue = join(run.queue, my.words[my.count], " ")
+            my.count += 1
+        if len(my.words) > 0:
+            song.id = my.words[1]
+            game.next = "play"
+
+proc pick_random_song "pick a random song, but not the same one again"() warp:
+    my.count = find(songs.id, song.id)
+    my.i = rand(1, len(songs.id))
+    if my.i == my.count:
+        my.i = my.i % len(songs.id) + 1
+    song.id = songs.id[my.i]
+
+when bc "state: leave":
+    if game.state == "play" or game.state == "pause" or game.state == "game over":
+        song.running = 0
+        my.seek = ""
+        my.resuming = 0
+        stopsounds

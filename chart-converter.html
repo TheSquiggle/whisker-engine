@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart Converter - Whisker Engine</title>
+<meta name="description" content="Turns charts of other engines into the lists of this one. Everything happens in your browser, nothing is uploaded. Choose the chart files or drop them">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html" class="here" aria-current="page">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Chart Converter</h1>
+<p>Turns charts of other engines into the lists of this one. Everything happens in your browser, nothing is uploaded.</p>
+<p><label class="drop"><input type="file" id="cc-files" multiple accept=".json,.osu"><b>Choose the chart files or drop them here</b><span>You can choose several files at once</span></label></p>
+<p id="cc-status" class="status" role="status"></p>
+<div id="cc-out"></div>
+
+<h2 id="which-files">Which files?<a class="anchor" href="#which-files" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V-Slice (the official game)</td>
+<td><code>song-chart.json</code> and <code>song-metadata.json</code> together</td>
+</tr>
+<tr>
+<td>Psych Engine, Kade Engine, the old game</td>
+<td>one file per difficulty, plus <code>events.json</code> if there is one</td>
+</tr>
+<tr>
+<td>Codename Engine</td>
+<td>the chart files, plus <code>meta.json</code></td>
+</tr>
+<tr>
+<td>osu!mania</td>
+<td><code>.osu</code> files with 4 keys</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-use-the-result">How to use the result<a class="anchor" href="#how-to-use-the-result" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Save the text files.</li>
+<li>Open your song sprite in Scratch and tick the box next to the list <code>chart.1</code>.</li>
+<li>Right-click the list on the stage, choose <strong>import</strong> and pick the file.</li>
+<li>Do the same with the other lists, then untick the boxes.</li>
+</ol>
+<p>Events the engine does not know are kept with their old name. They do nothing until a script answers them with <a href="events.html"><code>onEvent</code></a>.</p>
+<div class="next"><span><a href="how-it-works.html">Back: How it works</a></span><span><a href="song-maker.html">Next: Song Maker</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/templates.js"></script><script src="assets/sprite3.js"></script><script src="assets/convert.js"></script><script src="assets/tools.js"></script><script src="assets/exe.js"></script><script src="assets/maker.js"></script>
+</body>
+</html>

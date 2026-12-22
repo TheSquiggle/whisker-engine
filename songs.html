@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songs - Whisker Engine</title>
+<meta name="description" content="A song is one sprite: one block with its id, up to three sounds and six lists. !!! tip &quot;The quick way&quot; The [Song Maker](song-maker.html) turns your mu">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html" class="here" aria-current="page">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Songs</h1>
+<p>A song is one sprite: one block with its id, up to three sounds and six lists.</p>
+<div class="admonition tip">
+<p class="admonition-title">The quick way</p>
+<p>The <a href="song-maker.html">Song Maker</a> turns your music and chart into a finished song sprite.</p>
+</div>
+<h2 id="by-hand">By hand<a class="anchor" href="#by-hand" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Duplicate <code>Songs//Bopeebo</code>.</li>
+<li>
+<p>Change the id in the first script.</p>
+<p><img loading="lazy" alt="The setup of a song" src="img/code-song.png" /></p>
+</li>
+<li>
+<p>Open the <strong>Sounds</strong> tab and replace the sounds. Keep these names:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Sound</th>
+<th>What it is</th>
+<th>Needed?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Inst</code></td>
+<td>the music</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Voices</code></td>
+<td>the voice of the player. It goes quiet when you miss</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>Voices-Opponent</code></td>
+<td>the voice of the opponent</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p>Open the <a href="#editor">Song Editor</a> and set the title, BPM and length.</p>
+</li>
+<li>Fill the chart. See <a href="charts.html">Charts</a>.</li>
+</ol>
+<h2 id="editor">The Song Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>7</kbd> in the main menu and open the card <strong>Songs</strong>. <kbd>up</kbd> and <kbd>down</kbd> choose, <kbd>left</kbd> and <kbd>right</kbd> change the value, <kbd>Enter</kbd> lets you type it.</p>
+<p><img loading="lazy" alt="The song editor" src="img/song-editor.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Title, Artist</td>
+<td>the names in Freeplay and on the card at the start of the song</td>
+</tr>
+<tr>
+<td>BPM</td>
+<td>beats per minute. The menus, the camera and the grid of the editors follow it</td>
+</tr>
+<tr>
+<td>Length</td>
+<td>of the music, in seconds. The song ends then</td>
+</tr>
+<tr>
+<td>Player, Opponent, Girlfriend</td>
+<td>three characters. <code>-</code> means nobody stands on the speakers</td>
+</tr>
+<tr>
+<td>Stage</td>
+<td>the background</td>
+</tr>
+<tr>
+<td>Difficulties</td>
+<td>one to four names with spaces between them. The first one belongs to the list <code>chart.1</code>, the second to <code>chart.2</code>, and so on</td>
+</tr>
+<tr>
+<td>Speeds</td>
+<td>the scroll speeds, in the same order</td>
+</tr>
+<tr>
+<td>Color</td>
+<td>the background in Freeplay, 0 to 200 like the color effect of Scratch: 0 is red, 28 yellow, 67 green, 133 blue</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="lists-of-a-song">Lists of a song<a class="anchor" href="#lists-of-a-song" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chart.1</code> to <code>chart.4</code></td>
+<td>the notes of each difficulty</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>what the Song Editor shows, one line each, for example <code>bpm 120</code></td>
+</tr>
+<tr>
+<td><code>events</code></td>
+<td>camera moves, modcharts and everything else that happens at a certain time. Shared by all difficulties</td>
+</tr>
+</tbody>
+</table></div>
+<p>To fill a list from a text file: tick the box next to the list in the <strong>Variables</strong> category, right-click the list on the stage and choose <strong>import</strong>. Untick the box when you are done.</p>
+<h2 id="code-for-one-song-only">Code for one song only<a class="anchor" href="#code-for-one-song-only" aria-label="Link to this section">#</a></h2>
+<p>Every song has a script in its second column that only runs in this song. The first <code>if</code> checks that.</p>
+<p><img loading="lazy" alt="A script for one song" src="img/code-songscript.png" /></p>
+<p>More about this on <a href="scripts.html">Scripts and hooks</a>.</p>
+<h2 id="music-files">Music files<a class="anchor" href="#music-files" aria-label="Link to this section">#</a></h2>
+<p>Scratch plays MP3 and WAV. OGG files, which most mods use, have to be converted first. The Song Maker does that for you, but an MP3 makes a smaller project. A single sound must be smaller than 10 MB.</p>
+<div class="next"><span><a href="editors.html">Back: The editors</a></span><span><a href="charts.html">Next: Charts</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

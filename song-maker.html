@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Maker - Whisker Engine</title>
+<meta name="description" content="Makes a finished song sprite from your music and chart. Everything happens in your browser, nothing is uploaded. 1. Chart filesV-Slice, Psych, Kade, C">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html" class="here" aria-current="page">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Song Maker</h1>
+<p>Makes a finished song sprite from your music and chart. Everything happens in your browser, nothing is uploaded.</p>
+<div class="form">
+<label class="drop"><input type="file" id="sm-chart" multiple accept=".json,.osu"><b>1. Chart files</b><span>V-Slice, Psych, Kade, Codename or osu!mania. Leave it empty to chart in the editor</span></label>
+<div class="row3">
+<label class="drop"><input type="file" id="sm-inst" accept="audio/*,.ogg,.mp3,.wav"><b>2. Inst</b><span>the music, needed</span></label>
+<label class="drop"><input type="file" id="sm-voices" accept="audio/*,.ogg,.mp3,.wav"><b>3. Voices, player</b><span>or the only voice file</span></label>
+<label class="drop"><input type="file" id="sm-voices2" accept="audio/*,.ogg,.mp3,.wav"><b>4. Voices, opponent</b><span>if it is a separate file</span></label>
+</div>
+<div class="grid">
+<label>Title<input type="text" id="sm-title" placeholder="My Song"></label>
+<label>Id<input type="text" id="sm-id" placeholder="my-song"></label>
+<label>Artist<input type="text" id="sm-artist"></label>
+<label>BPM<input type="number" id="sm-bpm" value="100" min="1" step="any"></label>
+<label>Player<input type="text" id="sm-player" value="bf"></label>
+<label>Opponent<input type="text" id="sm-opponent" value="dad"></label>
+<label>Girlfriend<input type="text" id="sm-gf" value="gf"></label>
+<label>Stage<input type="text" id="sm-stage" value="mainStage"></label>
+<label>Difficulties<input type="text" id="sm-diffs" value="normal"></label>
+<label>Scroll speeds<input type="text" id="sm-speeds" value="1.5"></label>
+<label>Freeplay color <span id="sm-swatch" class="swatch"></span><input type="range" id="sm-color" min="0" max="199" value="130"></label>
+</div>
+<p><button class="btn" id="sm-go">Make the sprite</button></p>
+<p id="sm-status" class="status" role="status"></p>
+</div>
+
+<h2 id="then">Then<a class="anchor" href="#then" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>In Scratch, hover over the round <strong>Choose a Sprite</strong> button and click <strong>Upload Sprite</strong>.</li>
+<li>Click the green flag. The song is in Freeplay.</li>
+<li>The characters and the stage must exist in the project. A name that does not exist leaves its place empty.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Only use music you may share</p>
+<p>Scratch projects are public when you share them. Ask the musician, or credit them when their rules allow it.</p>
+</div>
+<div class="next"><span><a href="chart-converter.html">Back: Chart Converter</a></span><span><a href="character-maker.html">Next: Character Maker</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/templates.js"></script><script src="assets/sprite3.js"></script><script src="assets/convert.js"></script><script src="assets/tools.js"></script><script src="assets/exe.js"></script><script src="assets/maker.js"></script>
+</body>
+</html>

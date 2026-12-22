@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works - Whisker Engine</title>
+<meta name="description" content="You do not need this page to make mods. It is for people who want to change the engine itself. Start Engine//Core runs when the green flag is clicked:">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html" class="here" aria-current="page">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>How it works</h1>
+<p>You do not need this page to make mods. It is for people who want to change the engine itself.</p>
+<h2 id="start">Start<a class="anchor" href="#start" aria-label="Link to this section">#</a></h2>
+<p><code>Engine//Core</code> runs when the green flag is clicked:</p>
+<ol>
+<li>it empties all lists and broadcasts <code>options: setup</code></li>
+<li>it broadcasts <code>mods: setup</code>. Now every song, character, stage, week and note type adds itself to the lists <code>songs.id</code>, <code>characters.id</code>, <code>stages.id</code>, <code>weeks.id</code> and <code>types.id</code></li>
+<li>it starts the main loop and opens the title screen</li>
+</ol>
+<h2 id="one-frame">One frame<a class="anchor" href="#one-frame" aria-label="Link to this section">#</a></h2>
+<p>There is one loop for the whole engine. It sends these broadcasts in this order, once per frame:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Broadcast</th>
+<th>Who answers</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frame: input</code></td>
+<td>Input</td>
+<td>reads the keys</td>
+</tr>
+<tr>
+<td><code>frame: song</code></td>
+<td>Song Clock</td>
+<td>works out <code>song.time</code> and the beat</td>
+</tr>
+<tr>
+<td><code>frame: events</code></td>
+<td>Events and Modchart</td>
+<td>runs events, moves tweens and the camera</td>
+</tr>
+<tr>
+<td><code>frame: notes</code></td>
+<td>Notes</td>
+<td>hits, misses, long notes, health</td>
+</tr>
+<tr>
+<td><code>frame: hooks</code></td>
+<td>Core</td>
+<td>sends the waiting hooks</td>
+</tr>
+<tr>
+<td><code>onUpdate</code></td>
+<td>your scripts</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frame: camera</code></td>
+<td>Events and Modchart</td>
+<td>moves the camera to its goal</td>
+</tr>
+<tr>
+<td><code>frame: draw</code></td>
+<td>everybody</td>
+<td>shows costumes and writes down pictures and text</td>
+</tr>
+<tr>
+<td><code>frame: paint</code></td>
+<td>Paint</td>
+<td>shows all pictures</td>
+</tr>
+<tr>
+<td><code>frame: icons</code></td>
+<td>Characters</td>
+<td>shows health icons in menus</td>
+</tr>
+<tr>
+<td><code>frame: text</code></td>
+<td>Text</td>
+<td>writes all text</td>
+</tr>
+</tbody>
+</table></div>
+<p>The song, events and notes steps only run while playing.</p>
+<h2 id="loading-a-song">Loading a song<a class="anchor" href="#loading-a-song" aria-label="Link to this section">#</a></h2>
+<p>When the state <code>play</code> starts, the Song Clock sends <code>song: load</code> (the song gives its chart), <code>song: prepare</code> (everybody goes back to the start), <code>stage: load</code>, <code>song: make characters</code>, <code>camera: place</code>, the layers, then <code>song: warm up</code>, and at last the hook <code>onCreate</code>.</p>
+<p><strong>Warming up</strong> means that every pose is shown once behind the paint. Scratch draws a vector the first time it is needed, and that would make the song stutter.</p>
+<h2 id="time">Time<a class="anchor" href="#time" aria-label="Link to this section">#</a></h2>
+<p>Everything uses seconds and milliseconds, never frames. The game plays the same at 30 and at 60 frames per second. <code>song.time</code> comes from the timer and is lined up with the frame in which the music starts.</p>
+<h2 id="why-pausing-is-special">Why pausing is special<a class="anchor" href="#why-pausing-is-special" aria-label="Link to this section">#</a></h2>
+<p>Scratch can not pause a sound, and it can not start one in the middle. While the game is paused, the music is muted and goes on at 1/8 of its speed. After about 12 seconds it would be too far ahead. Then it is started again and rushes silently to the right place. If you resume in that moment, you see "Get ready" for a little while.</p>
+<h2 id="limits-of-scratch">Limits of Scratch<a class="anchor" href="#limits-of-scratch" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>What the engine does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>300 clones</td>
+<td>notes, pictures and letters reuse their clones. A normal song needs about 200, so there is room for about 100 of your own</td>
+</tr>
+<tr>
+<td>sprites can not leave the stage</td>
+<td>anything outside is hidden</td>
+</tr>
+<tr>
+<td>sprites stand on whole units only</td>
+<td>everything that belongs together is moved by the same whole number, so nothing trembles</td>
+</tr>
+<tr>
+<td>the first look at a vector is slow</td>
+<td>all poses are shown once while the song loads</td>
+</tr>
+<tr>
+<td>clones have their own copy of "for this sprite only" lists</td>
+<td>shared data is always global</td>
+</tr>
+<tr>
+<td>a project file must be below 5 MB, a sound or picture below 10 MB</td>
+<td>long charts and many costumes count. The project starts at about 4 MB without its assets</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="names">Names<a class="anchor" href="#names" aria-label="Link to this section">#</a></h2>
+<p><code>song.</code> <code>play.</code> <code>cam.</code> <code>role.</code> and so on are global. <code>my.</code> means "for this sprite only". Two sprites can both have a <code>my.id</code>.</p>
+<div class="next"><span><a href="options.html">Back: Options</a></span><span><a href="chart-converter.html">Next: Chart Converter</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

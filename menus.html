@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menus and screens - Whisker Engine</title>
+<meta name="description" content="Every screen is a state with its own sprite in Menus//. The variable game.state holds the name of the current one: title, main menu, play menu, story ">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html" class="here" aria-current="page">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Menus and screens</h1>
+<p>Every screen is a <strong>state</strong> with its own sprite in <code>Menus//</code>. The variable <code>game.state</code> holds the name of the current one:</p>
+<p><code>title</code>, <code>main menu</code>, <code>play menu</code>, <code>story menu</code>, <code>freeplay</code>, <code>modifiers</code>, <code>options</code>, <code>credits</code>, <code>play</code>, <code>pause</code>, <code>game over</code>, <code>results</code>, <code>editors</code>, <code>character editor</code>, <code>chart editor</code>, <code>modchart editor</code>, <code>stage editor</code>, <code>week editor</code>, <code>song editor</code></p>
+<p><img loading="lazy" alt="The main menu" src="img/mainmenu.webp" /></p>
+<h2 id="go-to-another-screen">Go to another screen<a class="anchor" href="#go-to-another-screen" aria-label="Link to this section">#</a></h2>
+<p>Set <code>game.next</code> to the name and broadcast <code>state: change</code>. Three strokes of paint cover the screen, the old screen gets <code>state: leave</code>, the new one gets <code>state: enter</code>, and the paint moves on. In the menus the block <strong>open the screen</strong> does this for you.</p>
+<p><img loading="lazy" alt="How screens change" src="img/code-state.png" /></p>
+<h2 id="add-a-button-to-the-main-menu">Add a button to the main menu<a class="anchor" href="#add-a-button-to-the-main-menu" aria-label="Link to this section">#</a></h2>
+<p>Add one item to each of these lists. The buttons make room by themselves.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>menu.items</code></td>
+<td>the word on the button</td>
+</tr>
+<tr>
+<td><code>menu.screens</code></td>
+<td>the state it opens</td>
+</tr>
+<tr>
+<td><code>menu.pictures</code></td>
+<td>the drawn word in <code>Engine//Paint</code>: <code>play</code> means <code>menu play 1</code> to <code>3</code>, and <code>menu play on 1</code> to <code>3</code> for when it is chosen. Use <code>-</code> if you have no drawing, then the word is written in the bold letters</td>
+</tr>
+<tr>
+<td><code>menu.icons</code></td>
+<td>a sticker of <code>Engine//Paint</code>, without the word icon: <code>play</code> means <code>icon play</code></td>
+</tr>
+<tr>
+<td><code>menu.hues</code></td>
+<td>its color, 0 to 200</td>
+</tr>
+<tr>
+<td><code>menu.help</code></td>
+<td>the line at the bottom</td>
+</tr>
+</tbody>
+</table></div>
+<p>The dancer next to the buttons is the character in the variable <code>menu.dancer</code>.</p>
+<h2 id="make-a-new-screen">Make a new screen<a class="anchor" href="#make-a-new-screen" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Duplicate <code>Menus//Credits</code>. It is the smallest one.</li>
+<li>Replace <code>credits</code> with your own name everywhere.</li>
+<li>Add a button to the main menu, or a card to <code>Menus//Card Menus</code>.</li>
+</ol>
+<p>Every menu has the same <strong>menu toolbox</strong> at the end of its code:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strips</code></td>
+<td>the strips at the top and bottom, with title and help</td>
+</tr>
+<tr>
+<td><code>slide item</code></td>
+<td>sets <code>ui.slide</code>: 1 while the item is outside, 0 when it has arrived. Add <em>300 * ui.slide</em> to an x position and it slides in</td>
+</tr>
+<tr>
+<td><code>chosen picture</code></td>
+<td>shows a picture that has three drawings, so it wobbles</td>
+</tr>
+<tr>
+<td><code>measure in bold letters</code></td>
+<td>how wide some words are, so you can put something next to them</td>
+</tr>
+<tr>
+<td><code>menu character in role</code></td>
+<td>puts a character into the menu. It dances to the music</td>
+</tr>
+<tr>
+<td><code>menu sound</code></td>
+<td><code>scroll</code>, <code>confirm</code> or <code>cancel</code></td>
+</tr>
+<tr>
+<td><code>open the screen</code></td>
+<td>changes the screen</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pictures and words are drawn with <a href="scripts.html#pictures">paint and write</a>, once per frame. For the keys, use <code>ui.up</code>, <code>ui.down</code>, <code>ui.left</code>, <code>ui.right</code>, <code>ui.accept</code>, <code>ui.back</code> and <code>ui.click</code>. They are 1 for one frame.</p>
+<h2 id="the-background">The background<a class="anchor" href="#the-background" aria-label="Link to this section">#</a></h2>
+<p><code>Menus//Background</code> shows the pencil drawing behind all menus. Set these when your screen opens:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>back.look</code></td>
+<td><code>color</code>, <code>dark</code> for dark grey, or <code>none</code> for black</td>
+</tr>
+<tr>
+<td><code>back.hue</code></td>
+<td>the color, 0 to 200. It changes softly</td>
+</tr>
+<tr>
+<td><code>back.prop</code></td>
+<td>a thing behind the character: <code>disc</code>, <code>splat</code> or empty. <code>back.prop_x</code>, <code>back.prop_y</code> and <code>back.prop_size</code> place it</td>
+</tr>
+<tr>
+<td><code>back.band</code></td>
+<td>1 shows the yellow band of the story menu</td>
+</tr>
+<tr>
+<td><code>back.move</code></td>
+<td>change this number when another item is chosen, and the drawing moves a little</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="change-the-title-screen">Change the title screen<a class="anchor" href="#change-the-title-screen" aria-label="Link to this section">#</a></h2>
+<p>The intro is in <code>Menus//Title</code>. Every line shows from one beat of the menu music to another.</p>
+<p><img loading="lazy" alt="The intro" src="img/code-title.png" /></p>
+<p>The random lines are in the list <code>intro.lines</code>, with <code>--</code> where the text breaks. The logo and the dancer are costumes of the same sprite.</p>
+<h2 id="other-things-people-like-to-change">Other things people like to change<a class="anchor" href="#other-things-people-like-to-change" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the name of the engine</td>
+<td>the variable <code>engine.name</code></td>
+</tr>
+<tr>
+<td>the menu music</td>
+<td><code>Engine//Menu Music</code>: add a sound, change its name, length and BPM in the first script</td>
+</tr>
+<tr>
+<td>the credits</td>
+<td>the list <code>credits.lines</code>. A <code>*</code> makes a headline</td>
+</tr>
+<tr>
+<td>the score line</td>
+<td><code>Gameplay//HUD</code>, block <strong>write the HUD</strong></td>
+</tr>
+<tr>
+<td>the box with the song name</td>
+<td><code>Gameplay//Song Card</code>, block <strong>write the words on the card</strong></td>
+</tr>
+<tr>
+<td>timing windows, points and health</td>
+<td><code>Gameplay//Notes</code>, block <strong>judge the hit</strong></td>
+</tr>
+<tr>
+<td>the arrows</td>
+<td>the costumes of <code>Gameplay//Notes</code> and <code>Gameplay//Strums</code></td>
+</tr>
+<tr>
+<td>the rating pictures</td>
+<td>the costumes of <code>Gameplay//Ratings</code></td>
+</tr>
+<tr>
+<td>sounds</td>
+<td><code>Engine//Sounds</code>. Play one with <code>sfx.name</code> and the broadcast <code>sfx: play</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="next"><span><a href="scripts.html">Back: Scripts and hooks</a></span><span><a href="options.html">Next: Options</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

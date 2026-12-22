@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions and problems - Whisker Engine</title>
+<meta name="description" content="My song is not in Freeplay. Click the green flag again: sprites introduce themselves only at the start. Check that the first script of the song still ">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html" class="here" aria-current="page">Questions and problems</a></nav>
+<main>
+<h1>Questions and problems</h1>
+<p><strong>My song is not in Freeplay.</strong> Click the green flag again: sprites introduce themselves only at the start. Check that the first script of the song still begins with <em>when I receive mods: setup</em>.</p>
+<p><strong>The song shows up twice, or its id ends in "-copy".</strong> Two sprites have the same id. Change one of them.</p>
+<p><strong>The song starts, but there are no notes.</strong> The chart is in the wrong list. The first difficulty is <code>chart.1</code>, the second <code>chart.2</code>. Also check that there are spaces and no commas between the values.</p>
+<p><strong>The notes do not fit the music.</strong> Is the BPM right? Is there silence at the start of an MP3 that was not in the original file? You can move everything with <strong>Note Offset</strong> in the options, but it is better to fix the file.</p>
+<p><strong>A character is invisible.</strong> Its id in the song is different from the id in the character sprite, or there is no costume called <code>idle 1</code>.</p>
+<p><strong>A character floats or stands in the floor.</strong> Open the Character Editor, press <kbd>O</kbd> until it says <em>whole character</em>, and move it onto the floor line.</p>
+<p><strong>The poses of a character jump around.</strong> The centre point has to be at the same spot of the body in every costume. Small jumps are easy to fix in the Character Editor.</p>
+<p><strong>My pictures are blurry.</strong> Bitmaps get soft when the camera zooms in. Use <a href="art.html">vectors</a>.</p>
+<p><strong>My changes in the editors are gone.</strong> The editors change the lists of the project, so the project has to be saved afterwards.</p>
+<p><strong>Scratch says the project is too large.</strong> The code and all lists together may have 5 MB. The <a href="editors.html">editors</a> are 0.9 MB of it, so delete the ones you do not need. Then remove songs you do not need, or costumes you never use. A single sound or picture may have 10 MB.</p>
+<p><strong>It lags.</strong> Turn off Note Splashes and Rating Popups in the options, and set Lane Darkness to 0. Close other tabs. Long notes and many letters on the screen cost the most.</p>
+<p><strong>Can I make an .exe?</strong> Yes, with the <a href="executable-maker.html">Executable Maker</a>. It does not use Electron, and the finished game has a <code>mods</code> folder.</p>
+<p><strong>Windows says it "cannot access the specified device, path, or file".</strong> The game is fine. An antivirus holds new programs back until it has checked them, for example ESET LiveGuard. It says so in its own notifications. Wait a few minutes and start the game again. You do not have to turn anything off.</p>
+<p><strong>Can I use this for my own mod?</strong> Yes. Please keep the credits screen and add yourself to it.</p>
+<h2 id="credits">Credits<a class="anchor" href="#credits" aria-label="Link to this section">#</a></h2>
+<p>Friday Night Funkin' is made by <a href="https://github.com/FunkinCrew/Funkin">The Funkin' Crew</a>: ninjamuffin99, PhantomArcade, evilsk8r, Kawai Sprite and many others. Its code is under the Apache 2.0 license. <strong>Its art and music belong to The Funkin' Crew</strong>, all rights reserved. This engine is a fan project and is not connected to them. Keep these credits when you share a mod that uses their assets, and do not make money with it.</p>
+<p>The menus and the modes are inspired by Mic'd Up by Verwex. More ideas came from Psych Engine, Codename Engine, Kade Engine, V-Slice and NotITG. The hand-drawn letters are those of the base game. The other font is VCR OSD Mono by Riciery Leal (MrManet), free to use.</p>
+<div class="next"><span><a href="executable-maker.html">Back: Executable Maker</a></span><span></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

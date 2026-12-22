@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charts - Whisker Engine</title>
+<meta name="description" content="The format One line is one note: time lane length type Part Meaning ------ time milliseconds since the start of the music, or beats with a b at the en">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html" class="here" aria-current="page">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Charts</h1>
+<h2 id="the-format">The format<a class="anchor" href="#the-format" aria-label="Link to this section">#</a></h2>
+<p>One line is one note:</p>
+<pre><code>time lane length type
+</code></pre>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>time</td>
+<td>milliseconds since the start of the music, or beats with a <code>b</code> at the end: <code>32b</code></td>
+</tr>
+<tr>
+<td>lane</td>
+<td>1 2 3 4 = opponent (left, down, up, right), 5 6 7 8 = player</td>
+</tr>
+<tr>
+<td>length</td>
+<td>how long the note is held, in milliseconds. Leave it out for a normal note</td>
+</tr>
+<tr>
+<td>type</td>
+<td>the name of a <a href="note-types.html">note type</a>. It needs a length before it, use 0</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>9600 5
+9900 6 450
+10200b 7
+12000 8 0 hurt
+</code></pre>
+<p>The order of the lines does not matter, but loading is faster when they are sorted by time.</p>
+<h2 id="convert-a-chart">Convert a chart<a class="anchor" href="#convert-a-chart" aria-label="Link to this section">#</a></h2>
+<p>Use the <a href="chart-converter.html">Chart Converter</a> for charts from V-Slice, Psych Engine, Kade Engine, Codename Engine and osu!mania.</p>
+<h2 id="editor">The Chart Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>7</kbd> in the main menu and open the card <strong>Charts</strong>.</p>
+<p><img loading="lazy" alt="The chart editor" src="img/chart-editor.webp" /></p>
+<p>The red line is the current time. The left half belongs to the opponent, the right half to the player. Events are listed on the left.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Click</td>
+<td>adds a note, or deletes the one under the mouse</td>
+</tr>
+<tr>
+<td>Drag</td>
+<td>makes a long note</td>
+</tr>
+<tr>
+<td><kbd>Q</kbd> <kbd>E</kbd></td>
+<td>makes the last note shorter or longer</td>
+</tr>
+<tr>
+<td><kbd>up</kbd> <kbd>down</kbd></td>
+<td>one grid line up or down</td>
+</tr>
+<tr>
+<td><kbd>left</kbd> <kbd>right</kbd></td>
+<td>one measure back or forward</td>
+</tr>
+<tr>
+<td><kbd>Space</kbd></td>
+<td>plays the music from the red line, with a click on every note</td>
+</tr>
+<tr>
+<td><kbd>Z</kbd></td>
+<td>changes the grid: quarter notes up to 64ths</td>
+</tr>
+<tr>
+<td><kbd>C</kbd></td>
+<td>changes the note type for new notes</td>
+</tr>
+<tr>
+<td><kbd>V</kbd></td>
+<td>writes an <a href="events.html">event</a> at the red line, for example <code>Flash white 1</code></td>
+</tr>
+<tr>
+<td><kbd>B</kbd></td>
+<td>deletes the event at the red line</td>
+</tr>
+<tr>
+<td><kbd>G</kbd></td>
+<td>next difficulty</td>
+</tr>
+<tr>
+<td><kbd>N</kbd></td>
+<td>next song</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>tests the song</td>
+</tr>
+<tr>
+<td><kbd>X</kbd></td>
+<td>saves and leaves</td>
+</tr>
+</tbody>
+</table></div>
+<div class="admonition warning">
+<p class="admonition-title">Save the project</p>
+<p>The editor writes the chart into the lists of the song sprite. It is only safe when you save the project afterwards. When somebody else plays your project on the website, their changes are gone when they leave.</p>
+</div>
+<p>Scratch can not start a sound in the middle. When you press <kbd>Space</kbd> far into a song, the music first races there silently. That takes one second for every eight seconds of music.</p>
+<div class="next"><span><a href="songs.html">Back: Songs</a></span><span><a href="characters.html">Next: Characters</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

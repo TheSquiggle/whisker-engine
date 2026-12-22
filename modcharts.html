@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modcharts - Whisker Engine</title>
+<meta name="description" content="A modchart moves and bends the notes. It is made of events with the name Mod: time Mod modifier percent beats ease side 32b Mod drunk 100 4 sineOut me">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html" class="here" aria-current="page">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Modcharts</h1>
+<p>A modchart moves and bends the notes. It is made of events with the name <code>Mod</code>:</p>
+<pre><code>time Mod modifier percent beats ease side
+</code></pre>
+<p><code>32b Mod drunk 100 4 sineOut</code> means: from beat 32 on, "drunk" goes to 100 percent within 4 beats. <strong>side</strong> is <code>player</code>, <code>opponent</code> or <code>both</code>. Leave it out for both. <code>ModReset 2 quadOut</code> brings everything back to 0.</p>
+<p>The song <strong>Modchart Demo</strong> at the end of Freeplay shows many of them. Its <code>events</code> list is a good place to steal from.</p>
+<h2 id="editor">The Modchart Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>7</kbd> in the main menu and open the card <strong>Modcharts</strong>. The notes at the top move exactly like in the song. The events are on the timeline below them, and the long bar shows how many beats an event takes.</p>
+<p><img loading="lazy" alt="The modchart editor" src="img/modchart-editor.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>left</kbd> <kbd>right</kbd>, mouse on the timeline</td>
+<td>walks through the song. When an event is chosen, <kbd>up</kbd> <kbd>down</kbd> change its value</td>
+</tr>
+<tr>
+<td><kbd>A</kbd> <kbd>D</kbd></td>
+<td>previous or next event</td>
+</tr>
+<tr>
+<td><kbd>W</kbd> <kbd>S</kbd></td>
+<td>previous or next value: modifier, percent, beats, ease, side</td>
+</tr>
+<tr>
+<td><kbd>T</kbd></td>
+<td>types the value</td>
+</tr>
+<tr>
+<td><kbd>V</kbd> <kbd>B</kbd></td>
+<td>adds or deletes an event</td>
+</tr>
+<tr>
+<td><kbd>C</kbd></td>
+<td>copies the event to the red line</td>
+</tr>
+<tr>
+<td><kbd>Q</kbd> <kbd>E</kbd></td>
+<td>moves the event</td>
+</tr>
+<tr>
+<td><kbd>Z</kbd></td>
+<td>changes the grid</td>
+</tr>
+<tr>
+<td><kbd>Space</kbd></td>
+<td>plays the song</td>
+</tr>
+<tr>
+<td><kbd>N</kbd></td>
+<td>next song</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>tests the song</td>
+</tr>
+<tr>
+<td><kbd>X</kbd></td>
+<td>saves and leaves</td>
+</tr>
+</tbody>
+</table></div>
+<p>The modifier <code>reset</code> is the event <code>ModReset</code>. All difficulties of a song share one modchart.</p>
+<h2 id="try-them">Try them<a class="anchor" href="#try-them" aria-label="Link to this section">#</a></h2>
+<div id="playground" class="playground"><canvas id="pg" width="480" height="480" role="img" aria-label="Preview of the notes"></canvas><div class="pg-side"><div id="pg-list"></div><p><button class="btn ghost" id="pg-reset">Reset</button></p><pre id="pg-code"></pre></div></div>
+
+<h2 id="all-modifiers">All modifiers<a class="anchor" href="#all-modifiers" aria-label="Link to this section">#</a></h2>
+<p>100 is the normal strength. You can go higher or below 0.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Modifier</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code> <code>y</code></td>
+<td>moves all lanes, in Scratch units instead of percent</td>
+</tr>
+<tr>
+<td><code>x1</code> to <code>x4</code>, <code>y1</code> to <code>y4</code></td>
+<td>moves one lane, in Scratch units</td>
+</tr>
+<tr>
+<td><code>angle</code></td>
+<td>turns the arrows, in degrees</td>
+</tr>
+<tr>
+<td><code>rotate</code></td>
+<td>turns the whole field around its middle, in degrees</td>
+</tr>
+<tr>
+<td><code>confusion</code></td>
+<td>the arrows spin with the beat</td>
+</tr>
+<tr>
+<td><code>dizzy</code></td>
+<td>notes spin while they come closer</td>
+</tr>
+<tr>
+<td><code>reverse</code></td>
+<td>100 = the other scroll direction</td>
+</tr>
+<tr>
+<td><code>split</code></td>
+<td>right half reversed</td>
+</tr>
+<tr>
+<td><code>cross</code></td>
+<td>the two middle lanes reversed</td>
+</tr>
+<tr>
+<td><code>alternate</code></td>
+<td>every second lane reversed</td>
+</tr>
+<tr>
+<td><code>center</code></td>
+<td>the strums move to the middle of the screen</td>
+</tr>
+<tr>
+<td><code>flip</code></td>
+<td>swaps left and right</td>
+</tr>
+<tr>
+<td><code>invert</code></td>
+<td>swaps neighbours</td>
+</tr>
+<tr>
+<td><code>drunk</code></td>
+<td>lanes sway from side to side</td>
+</tr>
+<tr>
+<td><code>tipsy</code></td>
+<td>strums bob up and down</td>
+</tr>
+<tr>
+<td><code>beat</code></td>
+<td>lanes jump on every beat</td>
+</tr>
+<tr>
+<td><code>wave</code></td>
+<td>notes get faster and slower on their way</td>
+</tr>
+<tr>
+<td><code>boost</code></td>
+<td>notes speed up near the strums</td>
+</tr>
+<tr>
+<td><code>brake</code></td>
+<td>notes slow down near the strums</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>adds to the scroll speed of this side</td>
+</tr>
+<tr>
+<td><code>tornado</code></td>
+<td>notes twist through all lanes</td>
+</tr>
+<tr>
+<td><code>zigzag</code></td>
+<td>notes zigzag</td>
+</tr>
+<tr>
+<td><code>bounce</code></td>
+<td>notes bounce to the side</td>
+</tr>
+<tr>
+<td><code>bumpy</code></td>
+<td>notes grow and shrink on their way</td>
+</tr>
+<tr>
+<td><code>mini</code></td>
+<td>everything smaller. 100 is half the size, negative is bigger</td>
+</tr>
+<tr>
+<td><code>hidden</code></td>
+<td>notes fade out before they arrive</td>
+</tr>
+<tr>
+<td><code>sudden</code></td>
+<td>notes appear late</td>
+</tr>
+<tr>
+<td><code>blink</code></td>
+<td>everything blinks with the beat</td>
+</tr>
+<tr>
+<td><code>alpha</code></td>
+<td>makes notes and strums see-through, 100 is invisible</td>
+</tr>
+<tr>
+<td><code>stealth</code></td>
+<td>the same for the notes only</td>
+</tr>
+<tr>
+<td><code>dark</code></td>
+<td>the same for the strums only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Players can turn modcharts off in the options.</p>
+<h2 id="invent-a-modifier">Invent a modifier<a class="anchor" href="#invent-a-modifier" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Add its name to the list of <strong>add modifier</strong> blocks in <code>Gameplay//Events and Modchart</code>. Put it at the <strong>end</strong>.</li>
+<li>In <code>Gameplay//Notes</code>, add a line to <strong>load the modifiers</strong> that reads its number.</li>
+<li>Use it in <strong>bend lane</strong>. There you can change <code>p.x</code>, <code>p.y</code>, <code>p.size</code>, <code>p.angle</code> and <code>p.ghost</code>. <code>my.d</code> is the distance to the strum.</li>
+</ol>
+<div class="next"><span><a href="events.html">Back: Events</a></span><span><a href="scripts.html">Next: Scripts and hooks</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

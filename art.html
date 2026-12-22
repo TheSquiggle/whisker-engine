@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art and vectors - Whisker Engine</title>
+<meta name="description" content="Every picture in the engine is a vector, except for the pencil drawing behind the menus. Scratch draws vectors again for every size, so they are sharp">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html" class="here" aria-current="page">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Art and vectors</h1>
+<p>Every picture in the engine is a vector, except for the pencil drawing behind the menus. Scratch draws vectors again for every size, so they are sharp in full screen and when the camera zooms in. Bitmaps work too, but they get soft.</p>
+<h2 id="getting-vectors">Getting vectors<a class="anchor" href="#getting-vectors" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Draw in Scratch</strong>: the costume editor makes vectors when it says <em>Convert to Bitmap</em> at the bottom.</li>
+<li><strong>Draw somewhere else</strong>: Inkscape, Illustrator, Affinity or Figma. Save as SVG and upload it.</li>
+<li><strong>You only have a PNG</strong>: trace it. In Inkscape that is <strong>Path</strong>, <strong>Trace Bitmap</strong>, with <em>Multicolor</em>. Flat drawings with outlines, like most FNF art, turn out well. Blurry or painted art does not.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Keep it simple</p>
+<p>A traced picture can have thousands of points. Scratch has to draw them all once, so remove speckles and keep a character frame below about 100 KB. Leave out blur, masks and text, because the costume editor of Scratch can not handle them.</p>
+</div>
+<h2 id="sharp">Draw it bigger than you need<a class="anchor" href="#sharp" aria-label="Link to this section">#</a></h2>
+
+<p>Scratch keeps a few sizes of every vector ready and shrinks the next bigger one. It looks best when the costume is a bit bigger than it appears. So all characters and notes here are drawn 1.4 times too big and shown at 71%.</p>
+<p>For your own character: draw it 1.4 times too big, then set the size to 0.714 in the <a href="characters.html#editor">Character Editor</a>. When you leave the size at 1, everything still works.</p>
+<h2 id="the-pictures-of-the-menus">The pictures of the menus<a class="anchor" href="#the-pictures-of-the-menus" aria-label="Link to this section">#</a></h2>
+<p>They are the costumes of <code>Engine//Paint</code>. Any sprite can show them with the block <a href="scripts.html#pictures">paint</a>. Here is what is in there:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Costumes</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button</code>, <code>card</code>, <code>capsule</code>, <code>tab</code>, <code>tile</code></td>
+<td>the plates of the menus. The chosen one is called <code>card on 1</code> to <code>card on 3</code>: three drawings of the same thing, so it wobbles</td>
+</tr>
+<tr>
+<td><code>menu play 1</code> to <code>3</code>, <code>menu play on 1</code> to <code>3</code></td>
+<td>the words of the main menu, normal and chosen</td>
+</tr>
+<tr>
+<td><code>icon play</code>, <code>pic story</code>, <code>mod drunk</code></td>
+<td>the stickers on the buttons, the cards and the tiles of the modifiers</td>
+</tr>
+<tr>
+<td><code>strip top</code>, <code>strip bottom</code>, <code>side</code>, <code>panel wide</code></td>
+<td>the black shapes that hold the text</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pictures drawn in red can get another color from the block: 0 is red, 67 green, 133 blue.</p>
+<p>The drawing behind the menus is the costume <code>paper</code> of <code>Menus//Background</code>. It is drawn in reds for the same reason. The record of Freeplay (<code>disc</code>) and the paint behind the dancers (<code>splat</code>) are in the same sprite.</p>
+<p>The letters are the costumes of <code>Engine//Text</code>. There are two fonts: the hand-drawn letters of the base game (three drawings of each) and VCR OSD Mono by MrManet.</p>
+<div class="next"><span><a href="weeks.html">Back: Weeks</a></span><span><a href="note-types.html">Next: Note types</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

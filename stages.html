@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stages - Whisker Engine</title>
+<meta name="description" content="1. Duplicate Stages//mainStage and change the id in its first script. ![The setup of a stage](img/code-stage.png) 2. Add your pictures as costumes. Ke">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html" class="here" aria-current="page">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Stages</h1>
+<ol>
+<li>
+<p>Duplicate <code>Stages//mainStage</code> and change the id in its first script.</p>
+<p><img loading="lazy" alt="The setup of a stage" src="img/code-stage.png" /></p>
+</li>
+<li>
+<p>Add your pictures as costumes. Keep the empty costume <code>size helper</code>, it is needed for very big and very small pictures.</p>
+</li>
+<li>Click the green flag, press <kbd>7</kbd> in the main menu, open the card <strong>Stages</strong> and find your stage with <kbd>E</kbd>.</li>
+<li>Put everything in its place and save.</li>
+<li>Choose the stage for a song in the <a href="songs.html#editor">Song Editor</a>.</li>
+</ol>
+<h2 id="editor">The Stage Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p><img loading="lazy" alt="The stage editor" src="img/stage-editor.webp" /></p>
+<p>The list on the left holds the three characters, the camera and all pictures, the farthest one first. Below it are the values of the chosen one. The yellow corners show what the game shows when the camera looks at the chosen character.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>W</kbd> <kbd>S</kbd></td>
+<td>previous or next thing</td>
+</tr>
+<tr>
+<td><kbd>A</kbd> <kbd>D</kbd></td>
+<td>previous or next value</td>
+</tr>
+<tr>
+<td>arrow keys</td>
+<td>change the value</td>
+</tr>
+<tr>
+<td>mouse</td>
+<td>drags the chosen thing</td>
+</tr>
+<tr>
+<td><kbd>T</kbd></td>
+<td>step size</td>
+</tr>
+<tr>
+<td><kbd>V</kbd></td>
+<td>adds a picture</td>
+</tr>
+<tr>
+<td><kbd>C</kbd> <kbd>B</kbd></td>
+<td>copies or deletes the chosen picture</td>
+</tr>
+<tr>
+<td><kbd>U</kbd> <kbd>J</kbd></td>
+<td>moves the picture farther back or closer</td>
+</tr>
+<tr>
+<td><kbd>3</kbd> <kbd>4</kbd></td>
+<td>zooms the view</td>
+</tr>
+<tr>
+<td><kbd>Space</kbd></td>
+<td>shows it like in a song: first the player, then the opponent</td>
+</tr>
+<tr>
+<td><kbd>Q</kbd> <kbd>E</kbd></td>
+<td>previous or next stage</td>
+</tr>
+<tr>
+<td><kbd>H</kbd></td>
+<td>hides the list of keys</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>saves</td>
+</tr>
+<tr>
+<td><kbd>X</kbd></td>
+<td>saves and leaves</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-values">The values<a class="anchor" href="#the-values" aria-label="Link to this section">#</a></h2>
+<p><strong>Characters</strong> &nbsp; place = where their feet are. camera = moves the camera when it looks at them.</p>
+<p><strong>Camera</strong> &nbsp; the normal zoom. 1 shows an area of 480 x 360, 1.1 is a little closer.</p>
+<p><strong>Pictures</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>place</td>
+<td>where the centre point is. The middle of the world is 0, 0, the same as in Scratch</td>
+</tr>
+<tr>
+<td>size</td>
+<td>100 is normal</td>
+</tr>
+<tr>
+<td>scroll</td>
+<td>how much it moves with the camera. 1 = like the characters, 0.5 = far away, 0 = stuck to the screen, 1.3 = in front</td>
+</tr>
+<tr>
+<td>layer</td>
+<td><code>back</code> = behind everybody, <code>middle</code> = in front of girlfriend, <code>front</code> = in front of everybody</td>
+</tr>
+<tr>
+<td>swing</td>
+<td>turns left and right by so many degrees, in time with the music</td>
+</tr>
+<tr>
+<td>pulse</td>
+<td>how see-through it is, from 0 to 100. It lights up on every beat</td>
+</tr>
+<tr>
+<td>color</td>
+<td>the color effect of Scratch, 0 to 200</td>
+</tr>
+<tr>
+<td>picture</td>
+<td>the name of the costume</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two lights of the main stage use swing, pulse and color.</p>
+<h2 id="by-hand">By hand<a class="anchor" href="#by-hand" aria-label="Link to this section">#</a></h2>
+<p>The editor fills two lists of the stage sprite:</p>
+<ul>
+<li><code>spots</code>: <code>zoom 1.1</code>, and for each character <code>player x y camera-x camera-y</code></li>
+<li><code>pictures</code>: one line for each picture, <code>x y scroll size layer swing pulse color name</code></li>
+</ul>
+<h2 id="other-moving-pictures">Other moving pictures<a class="anchor" href="#other-moving-pictures" aria-label="Link to this section">#</a></h2>
+<p>Every picture is a clone with its own number in <code>my.part</code>. To move picture 2, add this to <strong>draw picture number my.part</strong>, before the <code>go to</code> block: <em>if my.part = 2, change my.x by 20 * sin(engine.clock * 90)</em>. Use <code>engine.clock</code> (seconds) for movement, never "change by 1 every frame". Then it looks the same on every computer and stops in the pause menu.</p>
+<h2 id="tips">Tips<a class="anchor" href="#tips" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Draw <a href="art.html">vectors</a>. The camera zooms in, and bitmaps get soft.</li>
+<li>Make the background wider than the screen, at least 750 units, so <a href="widescreen.html">widescreen</a> never shows its edge.</li>
+<li>A picture that leaves the stage completely is hidden, because Scratch would push it back to the edge.</li>
+</ul>
+<div class="next"><span><a href="characters.html">Back: Characters</a></span><span><a href="weeks.html">Next: Weeks</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

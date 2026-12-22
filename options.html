@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Options - Whisker Engine</title>
+<meta name="description" content="![The options](img/options.webp) Gameplay Option Normal What it does --------- Ghost Tapping on Pressing a key with no note there does not count as a ">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html" class="here" aria-current="page">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Options</h1>
+<p><img loading="lazy" alt="The options" src="img/options.webp" /></p>
+<h2 id="gameplay">Gameplay<a class="anchor" href="#gameplay" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Normal</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ghost Tapping</td>
+<td>on</td>
+<td>Pressing a key with no note there does not count as a miss.</td>
+</tr>
+<tr>
+<td>Downscroll</td>
+<td>off</td>
+<td>Notes fall down instead of rising up.</td>
+</tr>
+<tr>
+<td>Middlescroll</td>
+<td>off</td>
+<td>Your notes are in the middle of the screen.</td>
+</tr>
+<tr>
+<td>Scroll Speed</td>
+<td>0</td>
+<td>0 uses the speed of the song. Anything else is always used.</td>
+</tr>
+<tr>
+<td>Note Offset (ms)</td>
+<td>0</td>
+<td>Raise this if the notes arrive before the music.</td>
+</tr>
+<tr>
+<td>Modcharts</td>
+<td>on</td>
+<td>Lets songs bend and move the notes.</td>
+</tr>
+<tr>
+<td>Hit Sounds</td>
+<td>off</td>
+<td>A click on every note you hit.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="controls">Controls<a class="anchor" href="#controls" aria-label="Link to this section">#</a></h2>
+<p>Two keys for every lane. Choose a row, press <kbd>Enter</kbd>, then the new key. If the key was already used, the two swap.</p>
+<h2 id="visuals">Visuals<a class="anchor" href="#visuals" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Normal</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Widescreen</td>
+<td>Auto</td>
+<td>Auto fills a wide stage in TurboWarp. On also makes plain Scratch 16:9.</td>
+</tr>
+<tr>
+<td>Camera Follows Notes</td>
+<td>on</td>
+<td>The camera leans into the direction of the notes.</td>
+</tr>
+<tr>
+<td>Score Text</td>
+<td>Full</td>
+<td>Simple is the original look. Full adds misses and accuracy.</td>
+</tr>
+<tr>
+<td>Song Time</td>
+<td>Bar</td>
+<td>Shown at the edge of the screen.</td>
+</tr>
+<tr>
+<td>Judgement Counter</td>
+<td>off</td>
+<td>Counts sicks, goods, bads, combo and notes per second.</td>
+</tr>
+<tr>
+<td>Show Hit Timing</td>
+<td>off</td>
+<td>Shows how many milliseconds early or late you were.</td>
+</tr>
+<tr>
+<td>Rating Popups</td>
+<td>on</td>
+<td>The sick and good pictures.</td>
+</tr>
+<tr>
+<td>Note Splashes</td>
+<td>on</td>
+<td>Splashes on sick hits and the glow on long notes.</td>
+</tr>
+<tr>
+<td>Opponent Notes</td>
+<td>on</td>
+<td>Shows the notes of the opponent.</td>
+</tr>
+<tr>
+<td>Lane Darkness (%)</td>
+<td>0</td>
+<td>Darkens the background behind your notes.</td>
+</tr>
+<tr>
+<td>Rhythm Colors</td>
+<td>off</td>
+<td>Colors notes by rhythm instead of direction.</td>
+</tr>
+<tr>
+<td>Health Bar Colors</td>
+<td>Classic</td>
+<td>Red and green, or the colors of the characters.</td>
+</tr>
+<tr>
+<td>Camera Bumps</td>
+<td>on</td>
+<td>The camera bumps to the beat.</td>
+</tr>
+<tr>
+<td>Flashing Lights</td>
+<td>on</td>
+<td>Flashes, blinking and shaking. Turn this off if you are sensitive to it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="audio">Audio<a class="anchor" href="#audio" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Normal</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Music Volume</td>
+<td>100</td>
+<td></td>
+</tr>
+<tr>
+<td>Sound Volume</td>
+<td>100</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="add-your-own-option">Add your own option<a class="anchor" href="#add-your-own-option" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Open <code>Menus//Options</code>. The first script has one block per option.</li>
+<li>Copy a block and change it. The option shows up in the menu by itself.</li>
+<li>Read it in your script: <em>item (item # of <code>your key</code> in <code>options.key</code>) of <code>options.value</code></em>.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>toggle</code></td>
+<td>0 is off, 1 is on</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>uses min, max and step</td>
+</tr>
+<tr>
+<td><code>choice</code></td>
+<td>the texts in <strong>choices</strong>, separated by <code>/</code>. The value counts from 0</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>a control</td>
+</tr>
+</tbody>
+</table></div>
+<p>A new word in the first value makes a new section.</p>
+<p>Options keep their values until the page is closed. When you save the project, the current values are saved as well, so set them back before you share it.</p>
+<div class="next"><span><a href="menus.html">Back: Menus and screens</a></span><span><a href="how-it-works.html">Next: How it works</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

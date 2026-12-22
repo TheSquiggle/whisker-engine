@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weeks - Whisker Engine</title>
+<meta name="description" content="A week is a list of songs for story mode. It also decides the order in Freeplay. 1. Duplicate Weeks//Week 1 and change the id in its first script. ![T">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html" class="here" aria-current="page">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Weeks</h1>
+<p>A week is a list of songs for story mode. It also decides the order in Freeplay.</p>
+<ol>
+<li>
+<p>Duplicate <code>Weeks//Week 1</code> and change the id in its first script.</p>
+<p><img loading="lazy" alt="The setup of a week" src="img/code-week.png" /></p>
+</li>
+<li>
+<p>Draw a new costume called <code>title</code>. It is the name of the week below the yellow band. The original titles are white outlines, about 165 units wide and 30 high.</p>
+</li>
+<li>Choose the songs in the <a href="#editor">Week Editor</a>.</li>
+</ol>
+<p><img loading="lazy" alt="The story menu" src="img/story.webp" /></p>
+<h2 id="editor">The Week Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>7</kbd> in the main menu and open the card <strong>Weeks</strong>. <kbd>up</kbd> and <kbd>down</kbd> choose, <kbd>left</kbd> and <kbd>right</kbd> change the value, <kbd>Enter</kbd> lets you type it.</p>
+<p><img loading="lazy" alt="The week editor" src="img/week-editor.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Title</td>
+<td>the text at the top right of the story menu</td>
+</tr>
+<tr>
+<td>In story mode</td>
+<td><code>no</code> hides the week in story mode. Its songs are still in Freeplay</td>
+</tr>
+<tr>
+<td>Order</td>
+<td>weeks are sorted by this number</td>
+</tr>
+<tr>
+<td>Left, Middle, Right</td>
+<td>the characters on the yellow band. <code>-</code> means nobody. Your own characters work right away</td>
+</tr>
+<tr>
+<td>Song 1, 2, 3</td>
+<td>the songs. <strong>Add a song</strong> puts another one at the end. Set a song to <code>-</code> to take it out</td>
+</tr>
+</tbody>
+</table></div>
+<p>The values are in the list <code>settings</code> of the week sprite, one line each.</p>
+<p>Songs that are in no week are shown at the end of the Freeplay list. Songs that do not exist are skipped.</p>
+<p><img loading="lazy" alt="Freeplay" src="img/freeplay.webp" /></p>
+<div class="next"><span><a href="stages.html">Back: Stages</a></span><span><a href="art.html">Next: Art and vectors</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

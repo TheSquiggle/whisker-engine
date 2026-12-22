@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modes and modifiers - Whisker Engine</title>
+<meta name="description" content="Choose Play in the main menu and flip through the cards. ![The play menu](img/playmenu.webp) The five modes Mode What happens ------ Story the songs o">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html" class="here" aria-current="page">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Modes and modifiers</h1>
+<p>Choose <strong>Play</strong> in the main menu and flip through the cards.</p>
+<p><img loading="lazy" alt="The play menu" src="img/playmenu.webp" /></p>
+<h2 id="the-five-modes">The five modes<a class="anchor" href="#the-five-modes" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Story</strong></td>
+<td>the songs of a week, one after the other</td>
+</tr>
+<tr>
+<td><strong>Freeplay</strong></td>
+<td>any song on any difficulty. The chosen song plays while you look around</td>
+</tr>
+<tr>
+<td><strong>Marathon</strong></td>
+<td>pick your own list of songs with <kbd>Space</kbd>, then play them all in a row. The number shows the order</td>
+</tr>
+<tr>
+<td><strong>Endless</strong></td>
+<td>one song that never stops. Every lap is 6% faster</td>
+</tr>
+<tr>
+<td><strong>Survival</strong></td>
+<td>random songs against the clock. You start with 30 seconds. Hits give you time, misses take 1.2 seconds, and time runs faster the longer you last</td>
+</tr>
+</tbody>
+</table></div>
+<p>After a run, the results show the numbers of all its songs together.</p>
+<p><img loading="lazy" alt="The results" src="img/results.webp" /></p>
+<h2 id="modifiers">Modifiers<a class="anchor" href="#modifiers" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>M</kbd> in Freeplay, or choose the last card of the play menu. Switch on as many as you like. Harder modifiers raise the score.</p>
+<p><img loading="lazy" alt="The modifiers" src="img/modifiers.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Modifier</th>
+<th>What it does</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Song Speed</td>
+<td>The whole song, slower or faster. Slower songs do not count.</td>
+<td>the same as the speed</td>
+</tr>
+<tr>
+<td>Opponent Side</td>
+<td>Sing the part of the opponent.</td>
+<td></td>
+</tr>
+<tr>
+<td>Mirror</td>
+<td>Swaps left with right and up with down.</td>
+<td></td>
+</tr>
+<tr>
+<td>Shuffle</td>
+<td>Mixes the four lanes, different every time.</td>
+<td>+0.05</td>
+</tr>
+<tr>
+<td>Hidden</td>
+<td>Notes fade out before they arrive.</td>
+<td>+0.1</td>
+</tr>
+<tr>
+<td>Drunk</td>
+<td>The lanes sway from side to side.</td>
+<td>+0.1</td>
+</tr>
+<tr>
+<td>Tornado</td>
+<td>Notes twist on their way.</td>
+<td>+0.15</td>
+</tr>
+<tr>
+<td>Mini</td>
+<td>Tiny notes.</td>
+<td>+0.05</td>
+</tr>
+<tr>
+<td>Health Drain</td>
+<td>You slowly lose health.</td>
+<td>+0.15</td>
+</tr>
+<tr>
+<td>Sudden Death</td>
+<td>One miss and it is over.</td>
+<td>+0.1</td>
+</tr>
+<tr>
+<td>Practice</td>
+<td>You can not lose. Scores do not count.</td>
+<td>not saved</td>
+</tr>
+<tr>
+<td>Botplay</td>
+<td>The game plays itself. Scores do not count.</td>
+<td>not saved</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every point you get is multiplied with the number in the corner. Runs with Botplay, Practice or a speed below 1 are not saved.</p>
+<h2 id="change-the-rules">Change the rules<a class="anchor" href="#change-the-rules" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the cards</td>
+<td><code>Menus//Card Menus</code>, block <strong>write down the cards of this menu</strong>. One <code>card</code> block is one card</td>
+</tr>
+<tr>
+<td>what comes after a song</td>
+<td><code>Gameplay//Song Clock</code>, block <strong>choose what comes next</strong></td>
+</tr>
+<tr>
+<td>how much faster a lap gets</td>
+<td><code>Gameplay//Song Clock</code>, search for <code>run.lap</code></td>
+</tr>
+<tr>
+<td>the clock of Survival</td>
+<td><code>Gameplay//Notes</code>, search for <code>run.time</code></td>
+</tr>
+<tr>
+<td>the bonus of a modifier</td>
+<td><code>Menus//Options</code>, block <strong>work out the score multiplier</strong></td>
+</tr>
+<tr>
+<td>the tiles of the modifier menu</td>
+<td>the lists <code>tiles.key</code>, <code>tiles.icon</code> and <code>tiles.hue</code> in <code>Menus//Modifiers</code>. The picture <code>drunk</code> is the costume <code>mod drunk</code> of <code>Engine//Paint</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The variable <code>game.mode</code> holds the mode: <code>story</code>, <code>freeplay</code>, <code>marathon</code>, <code>endless</code>, <code>survival</code>, or <code>chart</code> for a test from the Chart Editor.</p>
+<div class="next"><span><a href="getting-started.html">Back: Getting started</a></span><span><a href="widescreen.html">Next: Widescreen</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

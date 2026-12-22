@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character Maker - Whisker Engine</title>
+<meta name="description" content="Makes a character sprite from a Sparrow atlas: a PNG with all frames and an XML file with their places. Psych, Kade, Codename and the official game us">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html" class="here" aria-current="page">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Character Maker</h1>
+<p>Makes a character sprite from a Sparrow atlas: a PNG with all frames and an XML file with their places. Psych, Kade, Codename and the official game use this format. Everything happens in your browser.</p>
+<div class="form">
+<div class="row3">
+<label class="drop"><input type="file" id="ch-png" accept="image/png"><b>1. Picture (PNG)</b><span>needed</span></label>
+<label class="drop"><input type="file" id="ch-xml" accept=".xml"><b>2. Frames (XML)</b><span>needed</span></label>
+<label class="drop"><input type="file" id="ch-json" accept=".json"><b>3. Psych character (JSON)</b><span>optional: brings names, speeds and offsets</span></label>
+</div>
+<label class="drop"><input type="file" id="ch-icon" accept="image/png"><b>4. Health icon (PNG)</b><span>optional: one picture, or two next to each other</span></label>
+<div class="grid">
+<label>Id<input type="text" id="ch-id" placeholder="my-character"></label>
+<label>Bar color<input type="color" id="ch-color" value="#AF66CE"></label>
+<label>The drawing looks to the<select id="ch-side"><option value="right">right (like dad)</option><option value="left">left (like bf)</option></select></label>
+<label>Size<input type="number" id="ch-scale" value="1" min="0.1" max="8" step="0.05"></label>
+<label>Costumes<select id="ch-sharp"><option value="1">Keep every pixel (sharper)</option><option value="0">Bitmaps (loads faster)</option></select></label>
+</div>
+<div id="ch-table"></div>
+<datalist id="ch-names"><option>idle<option>danceLeft<option>danceRight<option>singLEFT<option>singDOWN<option>singUP<option>singRIGHT<option>singLEFTmiss<option>singDOWNmiss<option>singUPmiss<option>singRIGHTmiss<option>hey<option>cheer<option>firstDeath<option>deathLoop<option>deathConfirm</datalist>
+<p><button class="btn" id="ch-go">Make the sprite</button></p>
+<p id="ch-status" class="status" role="status"></p>
+</div>
+
+<h2 id="then">Then<a class="anchor" href="#then" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>In Scratch, hover over <strong>Choose a Sprite</strong> and click <strong>Upload Sprite</strong>.</li>
+<li>Write the id into the setup blocks of a song.</li>
+<li>Open the <a href="characters.html#editor">Character Editor</a> and check every animation. Without a Psych JSON the poses are lined up at their feet, which is only a first guess.</li>
+</ol>
+<p>Every frame becomes a costume. Untick animations you do not need, because a Scratch project gets slow to load with thousands of costumes.</p>
+<p><strong>Keep every pixel</strong> puts the frames into vector costumes at their full size, so they stay as sharp as the original picture in full screen. Without it they are normal bitmaps. Those load faster, which is better for characters with hundreds of frames. For lines that are sharp at any size, <a href="art.html">draw or trace real vectors</a>.</p>
+<div class="next"><span><a href="song-maker.html">Back: Song Maker</a></span><span><a href="executable-maker.html">Next: Executable Maker</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/templates.js"></script><script src="assets/sprite3.js"></script><script src="assets/convert.js"></script><script src="assets/tools.js"></script><script src="assets/exe.js"></script><script src="assets/maker.js"></script>
+</body>
+</html>

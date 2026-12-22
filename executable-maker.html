@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executable Maker - Whisker Engine</title>
+<meta name="description" content="Turns a Scratch project into a real program: an .exe with its files sorted like a Friday Night Funkin&#x27; mod. There is no browser and no Electron inside">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html" class="here" aria-current="page">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Executable Maker</h1>
+<p>Turns a Scratch project into a real program: an <code>.exe</code> with its files sorted like a Friday Night Funkin' mod. There is no browser and no Electron inside. The blocks run in a small player made for this engine, and it plays the same as in Scratch, only faster. Everything on this page happens in your browser, nothing is uploaded.</p>
+<h2 id="make-the-game">Make the game<a class="anchor" href="#make-the-game" aria-label="Link to this section">#</a></h2>
+<div class="form">
+<label class="drop"><input type="file" id="ex-file" accept=".sb3"><b>1. Your project (.sb3)</b><span>Whisker Engine, or any other Scratch project</span></label>
+<div class="grid">
+<label>Name<input type="text" id="ex-title" placeholder="My Game"></label>
+<label>For<select id="ex-system"><option value="windows">Windows</option><option value="linux">Linux</option><option value="both">Windows and Linux</option></select></label>
+<label>Stage size<input type="text" id="ex-stage" value="640x360" list="ex-stages"></label>
+<label>Window<select id="ex-window"><option value="540">small</option><option value="720" selected>normal (720p)</option><option value="1080">big (1080p)</option></select></label>
+<label>Frames per second<select id="ex-fps"><option value="display">as many as the screen shows</option><option value="60">60</option><option value="30">30 (like Scratch)</option></select></label>
+<label>Remember<input type="text" id="ex-save" placeholder="high score, coins"></label>
+</div>
+<datalist id="ex-stages"><option>640x360<option>480x360</datalist>
+<p><label><input type="checkbox" id="ex-smooth" checked> Smooth movement</label> &nbsp; <label><input type="checkbox" id="ex-full"> Start in full screen</label></p>
+<label class="drop"><input type="file" id="ex-icon" accept="image/png,image/jpeg"><b>2. Icon (PNG)</b><span>optional, best with 256 x 256 pixels</span></label>
+<p><label><input type="checkbox" id="ex-exe-icon"> Put the icon on the .exe file too</label></p>
+<p><button class="btn" id="ex-go">Make the game</button></p>
+<p id="ex-status" class="status" role="status"></p>
+</div>
+
+<ol>
+<li>Unpack the zip. The program needs the <code>assets</code> folder next to it.</li>
+<li>Start the game. <kbd>F11</kbd> switches to full screen.</li>
+<li>Windows shows a blue warning for programs that are not signed. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Tell your players about it.</li>
+<li><em>Windows cannot access the specified device, path, or file</em> means that an antivirus is still checking the game. Some do that once with every program they have never seen. Wait a few minutes and start it again.</li>
+</ol>
+<p>Your <strong>icon</strong> is always shown in the window of the game. The file itself keeps the arrow of Whisker Engine, so the program is exactly the same in every game. Windows trusts a program more when many people have started the same file. With your icon on the file it is a new, unknown program, and the warnings stay longer.</p>
+<p><strong>Remember</strong> lists the variables and lists that are kept when the game is closed, separated by commas. <code>scores.*</code> means all names that start with <code>scores.</code>. For Whisker Engine the options, keys and scores are already filled in.</p>
+<h2 id="the-folder">The folder<a class="anchor" href="#the-folder" aria-label="Link to this section">#</a></h2>
+<pre><code>Whisker Engine/
+  Whisker Engine.exe
+  config.json                          window, frames per second, what is remembered
+  assets/
+    songs/bopeebo/Inst.mp3             music and voices
+    data/bopeebo/bopeebo-hard.json     charts, in the format of Psych Engine
+    data/bopeebo/events.json
+    data/bopeebo/meta.json             BPM, artist, characters, stage, speeds
+    characters/dad.json                animations and their speeds
+    images/characters/dad/             one picture for every frame
+    images/icons/icon-dad.svg
+    stages/mainStage.json
+    images/stages/mainStage/
+    weeks/week1.json
+    images/storymenu/week1.svg
+    images/notes, images/ui, images/menus, images/fonts
+    sounds, music
+    scripts/                           the blocks of the engine
+  mods/
+    My Mod/
+</code></pre>
+<p>Change a file, start the game again, and the change is there. A picture may be replaced by an SVG, PNG or JPG, and a sound by an MP3, OGG or WAV. The new file is fitted into the size of the old one, so a picture with twice the pixels is simply sharper.</p>
+<p>In other Scratch projects, sprites called <code>Folder//Name</code> get the folder <code>images/Folder/Name</code>.</p>
+<h2 id="mods">Mods<a class="anchor" href="#mods" aria-label="Link to this section">#</a></h2>
+<p>A mod is a <strong>folder</strong> inside <code>mods</code>. It has the same folders as <code>assets</code>, but only holds what it adds or changes:</p>
+<pre><code>mods/
+  modsList.txt                         &quot;My Mod|1&quot; is on, &quot;My Mod|0&quot; is off
+  My Mod/
+    pack.json
+    songs/my-song/Inst.ogg, Voices.ogg
+    data/my-song/my-song.json, my-song-hard.json, events.json
+    characters/my-guy.json
+    images/characters/my-guy.png, my-guy.xml
+    images/icons/icon-my-guy.png
+    stages/my-stage.json
+    weeks/my-week.json
+    images/storymenu/my-week.png
+</code></pre>
+<p>This is the layout of Psych Engine, and its files are understood, so many Psych mods work when you copy their folder into <code>mods</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What is used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>charts</td>
+<td>Psych 0.6, 0.7 and 1.0, and the older engines. All difficulties, up to four</td>
+</tr>
+<tr>
+<td>events</td>
+<td>the usual ones, like in the <a href="chart-converter.html">Chart Converter</a></td>
+</tr>
+<tr>
+<td>characters</td>
+<td>JSON with PNG and XML: animations, offsets, speed, size, icon and bar color</td>
+</tr>
+<tr>
+<td>stages</td>
+<td>positions, zoom and pictures from the JSON, and simple pictures from Lua</td>
+</tr>
+<tr>
+<td>weeks</td>
+<td>songs, colors, characters, title picture</td>
+</tr>
+<tr>
+<td>Lua and HScript</td>
+<td>not run</td>
+</tr>
+</tbody>
+</table></div>
+<p>What you change in the <a href="editors.html">editors</a> of the game lands in the mod <code>My Edits</code>.</p>
+<p>A mod can also replace a single file. <code>mods/My Mod/images/characters/bf/idle 1.png</code> changes one frame of Boyfriend, and <code>mods/My Mod/data/fresh/fresh-hard.json</code> changes one chart. When two mods change the same file, the upper one in <code>modsList.txt</code> wins. <code>log.txt</code> next to the game names files that are missing.</p>
+<h2 id="make-a-mod-folder">Make a mod folder<a class="anchor" href="#make-a-mod-folder" aria-label="Link to this section">#</a></h2>
+<p>Songs, characters, stages, weeks and scripts you made in Scratch become a mod folder here. Drop in their <code>.sprite3</code> files, or your whole project and pick what belongs to the mod.</p>
+<div class="form">
+<label class="drop"><input type="file" id="md-files" accept=".sprite3,.sb3" multiple><b>Sprites (.sprite3) or a project (.sb3)</b><span>more than one is fine</span></label>
+<div id="md-list"></div>
+<div class="grid">
+<label>Name of the mod<input type="text" id="md-name" placeholder="My Mod"></label>
+<label>Description<input type="text" id="md-text"></label>
+</div>
+<p><button class="btn" id="md-go">Make the mod folder</button></p>
+<p id="md-status" class="status" role="status"></p>
+</div>
+
+<p>The <a href="song-maker.html">Song Maker</a> and the <a href="character-maker.html">Character Maker</a> make <code>.sprite3</code> files that fit in here.</p>
+<h2 id="good-to-know">Good to know<a class="anchor" href="#good-to-know" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>config.json</code> can be changed at any time. <code>"fps"</code> is a number or <code>"display"</code>, <code>"fullscreen"</code> is true or false.</li>
+<li>Text to speech, video, translate and hardware blocks do nothing, and a microphone is never used. All other blocks work, also pen and music.</li>
+<li>The player needs a graphics driver with OpenGL 3.3. Every computer of the last ten years has it.</li>
+<li>Someone who gets your game can open its files. That is how mods of Friday Night Funkin' work too.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Only share what you may share</p>
+<p>The art and music of the base game belong to The Funkin' Crew. Keep the credits, and do not sell a game that uses them.</p>
+</div>
+<div class="next"><span><a href="character-maker.html">Back: Character Maker</a></span><span><a href="faq.html">Next: Questions and problems</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/templates.js"></script><script src="assets/sprite3.js"></script><script src="assets/convert.js"></script><script src="assets/tools.js"></script><script src="assets/exe.js"></script><script src="assets/maker.js"></script>
+</body>
+</html>

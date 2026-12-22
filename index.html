@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisker Engine</title>
+<meta name="description" content="A Friday Night Funkin&#x27; engine that runs in normal Scratch. Songs, characters, stages, weeks and scripts are all their own sprites, so adding one means">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html" class="here" aria-current="page">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<div class="front"><div><h1><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></h1><p>A Friday Night Funkin' engine that runs in normal Scratch. Songs, characters, stages, weeks and scripts are all their own sprites, so adding one means duplicating a sprite and changing what is in it.</p><ul class="big"><li><a href="getting-started.html">First mod</a></li><li><a href="song-maker.html">Song Maker</a></li><li><a href="character-maker.html">Character Maker</a></li><li><a href="executable-maker.html">Make an .exe</a></li></ul></div><img src="img/play.webp" alt="Fresh in the engine" width="1280" height="720"></div>
+
+<h2 id="what-it-does">What it does<a class="anchor" href="#what-it-does" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Tutorial and Week 1 with the charts, events, timing windows and scoring of the official game (0.8.7)</li>
+<li>Story, Freeplay, Marathon, Endless and Survival, plus twelve <a href="modes.html#modifiers">modifiers</a></li>
+<li>16:9 in TurboWarp, and in plain Scratch if you switch it on. <a href="widescreen.html">More about that</a></li>
+<li>Vector art that stays sharp in full screen. <a href="art.html">How to make your own</a></li>
+<li><a href="modcharts.html">Modcharts</a> with 39 modifiers, and <a href="events.html">events</a> for camera moves, flashes, shakes and character changes</li>
+<li>Six <a href="editors.html">editors</a> inside the project: charts, modcharts, characters, stages, weeks and songs. Press <kbd>7</kbd> in the main menu</li>
+<li>Charts from V-Slice, Psych, Kade, Codename and osu!mania can be <a href="chart-converter.html">converted</a></li>
+<li>Ghost tapping, downscroll, middlescroll, scroll speed, offset, key binds and the rest of the usual <a href="options.html">options</a></li>
+</ul>
+<h2 id="where-do-i-find">Where do I find...<a class="anchor" href="#where-do-i-find" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>I want to</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>use the editors</td>
+<td><a href="editors.html">The editors</a></td>
+</tr>
+<tr>
+<td>add a song</td>
+<td><a href="songs.html">Songs</a> or the <a href="song-maker.html">Song Maker</a></td>
+</tr>
+<tr>
+<td>add a character</td>
+<td><a href="characters.html">Characters</a> or the <a href="character-maker.html">Character Maker</a></td>
+</tr>
+<tr>
+<td>get an .exe</td>
+<td>the <a href="executable-maker.html">Executable Maker</a></td>
+</tr>
+<tr>
+<td>add a background</td>
+<td><a href="stages.html">Stages</a></td>
+</tr>
+<tr>
+<td>put songs into story mode</td>
+<td><a href="weeks.html">Weeks</a></td>
+</tr>
+<tr>
+<td>get sharp pictures</td>
+<td><a href="art.html">Art and vectors</a></td>
+</tr>
+<tr>
+<td>make notes that hurt, heal or play other animations</td>
+<td><a href="note-types.html">Note types</a></td>
+</tr>
+<tr>
+<td>move the camera, flash, shake</td>
+<td><a href="events.html">Events</a></td>
+</tr>
+<tr>
+<td>bend and spin the notes</td>
+<td><a href="modcharts.html">Modcharts</a></td>
+</tr>
+<tr>
+<td>write my own mechanic</td>
+<td><a href="scripts.html">Scripts and hooks</a></td>
+</tr>
+<tr>
+<td>change the menus or the title screen</td>
+<td><a href="menus.html">Menus and screens</a></td>
+</tr>
+<tr>
+<td>add a setting</td>
+<td><a href="options.html">Options</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="next"><span></span><span><a href="getting-started.html">Next: Getting started</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

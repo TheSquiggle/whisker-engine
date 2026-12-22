@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started - Whisker Engine</title>
+<meta name="description" content="Open the project 1. Download [Whisker-Engine.sb3](https://github.com/TheSquiggle/whisker-engine/releases/latest/download/Whisker-Engine.sb3). 2. Open ">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html" class="here" aria-current="page">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Getting started</h1>
+<h2 id="open-the-project">Open the project<a class="anchor" href="#open-the-project" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Download <a href="https://github.com/TheSquiggle/whisker-engine/releases/latest/download/Whisker-Engine.sb3">Whisker-Engine.sb3</a>.</li>
+<li>Open <a href="https://scratch.mit.edu">scratch.mit.edu</a> and create a new project, or start the Scratch app.</li>
+<li>Choose <strong>File</strong>, then <strong>Load from your computer</strong>, and pick <code>Whisker-Engine.sb3</code>.</li>
+<li>Click the green flag.</li>
+</ol>
+<p>Only want to play? Get <a href="https://github.com/TheSquiggle/whisker-engine/releases/latest">Whisker Engine for Windows or Linux</a>, unpack it and start <code>Whisker Engine</code>.</p>
+<p>TurboWarp works too and gives you real <a href="widescreen.html">widescreen</a> and 60 frames per second, but you do not need it. The engine is made for the normal Scratch 3 player.</p>
+<h2 id="keys">Keys<a class="anchor" href="#keys" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Playing</td>
+<td>Arrow keys or <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd>. Change them in Options, Controls</td>
+</tr>
+<tr>
+<td>Pause</td>
+<td><kbd>Enter</kbd> or <kbd>P</kbd></td>
+</tr>
+<tr>
+<td>Menus</td>
+<td>Arrow keys, <kbd>Enter</kbd> to choose, <kbd>X</kbd> to go back</td>
+</tr>
+<tr>
+<td>Story and Freeplay</td>
+<td><kbd>left</kbd> <kbd>right</kbd> changes the difficulty</td>
+</tr>
+<tr>
+<td>Freeplay</td>
+<td><kbd>M</kbd> opens the <a href="modes.html#modifiers">modifiers</a></td>
+</tr>
+<tr>
+<td>Marathon</td>
+<td><kbd>Space</kbd> adds a song to your list</td>
+</tr>
+<tr>
+<td>Main menu</td>
+<td><kbd>7</kbd> opens the <a href="editors.html">editors</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The mouse works in every menu as well.</p>
+<h2 id="how-the-sprites-are-sorted">How the sprites are sorted<a class="anchor" href="#how-the-sprites-are-sorted" aria-label="Link to this section">#</a></h2>
+<p>The sprite names start with a folder, like <code>Songs//Fresh</code>. With the "Sprite folders" addon of TurboWarp or Scratch Addons they turn into real folders. Without it they are still in order.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What is in it</th>
+<th>Will you change it?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Songs//</code></td>
+<td>one sprite per song: music, charts, events</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Characters//</code></td>
+<td>one sprite per character: poses and health icon</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Stages//</code></td>
+<td>one sprite per background</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Weeks//</code></td>
+<td>one sprite per week</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Scripts//</code></td>
+<td>your own code, and the note types</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Gameplay//</code></td>
+<td>notes, strums, health bar, camera, events</td>
+<td>when you want to change the rules</td>
+</tr>
+<tr>
+<td><code>Menus//</code></td>
+<td>one sprite per screen</td>
+<td>when you want a new look</td>
+</tr>
+<tr>
+<td><code>Editors//</code></td>
+<td>the <a href="editors.html">editors</a></td>
+<td>no, but you can delete them</td>
+</tr>
+<tr>
+<td><code>Engine//</code></td>
+<td>start-up, input, pictures, text, sounds</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="your-first-mod-in-five-minutes">Your first mod in five minutes<a class="anchor" href="#your-first-mod-in-five-minutes" aria-label="Link to this section">#</a></h2>
+<p>Let's make a copy of Fresh with another opponent.</p>
+<ol>
+<li>Right-click the sprite <code>Songs//Fresh</code> and choose <strong>duplicate</strong>.</li>
+<li>
+<p>Open its code. The first script holds the id of the song. Change it from <code>fresh</code> to <code>my-song</code>.</p>
+<p><img loading="lazy" alt="The setup of a song" src="img/code-song.png" /></p>
+</li>
+<li>
+<p>Click the green flag, press <kbd>Enter</kbd> on the title screen and <kbd>7</kbd> in the main menu. That opens the <a href="editors.html">editors</a>.</p>
+</li>
+<li>Open the card <strong>Songs</strong> and choose your copy. The id at the top right tells the two apart. Change the title to <code>My Song</code> and the opponent to <code>gf</code>, and press <kbd>left</kbd> on Girlfriend until it says <code>-</code>.</li>
+<li>Go back with <kbd>X</kbd> and open Freeplay. Your song is in the list.</li>
+<li>Save the project.</li>
+</ol>
+<p>That is the whole idea of this engine: <strong>duplicate, change the id, open the editor</strong>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Comments are everywhere</p>
+<p>Every script in the project has yellow notes that say what it does. The ones you will change most are always in the first column, called SETUP.</p>
+</div>
+<h2 id="rules-that-save-you-trouble">Rules that save you trouble<a class="anchor" href="#rules-that-save-you-trouble" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>An <strong>id</strong> is a short name without spaces, such as <code>my-song</code>. It must be different from all other ids of its kind.</li>
+<li>Lists inside a chart or an event use <strong>spaces</strong> between values, so a value can not contain a space.</li>
+<li>The editors write into the lists of your sprites. <strong>Save the project</strong> afterwards.</li>
+<li>After duplicating a sprite, change its id before you start the project.</li>
+</ul>
+<div class="next"><span><a href="index.html">Back: Welcome</a></span><span><a href="modes.html">Next: Modes and modifiers</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

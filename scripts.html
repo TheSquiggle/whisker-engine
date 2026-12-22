@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripts and hooks - Whisker Engine</title>
+<meta name="description" content="A script is a sprite with your own code. Duplicate Scripts//Example Script, set script.on to 1 and change what you like. Scripts work with hooks. A ho">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html" class="here" aria-current="page">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Scripts and hooks</h1>
+<p>A script is a sprite with your own code. Duplicate <code>Scripts//Example Script</code>, set <code>script.on</code> to 1 and change what you like.</p>
+<p>Scripts work with <strong>hooks</strong>. A hook is a message the engine broadcasts when something happens. Use the block <em>when I receive</em>.</p>
+<p><img loading="lazy" alt="A script on the beat" src="img/code-script-beat.png" /></p>
+<h2 id="hooks">Hooks<a class="anchor" href="#hooks" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>When</th>
+<th>Useful variables</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>onCreate</code></td>
+<td>the song is loaded, before the countdown</td>
+<td><code>song.id</code>, <code>song.difficulty</code></td>
+</tr>
+<tr>
+<td><code>onCountdownTick</code></td>
+<td>three, two, one, go</td>
+<td><code>countdown.step</code> (1 to 4)</td>
+</tr>
+<tr>
+<td><code>onSongStart</code></td>
+<td>the music starts</td>
+<td></td>
+</tr>
+<tr>
+<td><code>onBeatHit</code></td>
+<td>every beat</td>
+<td><code>beat.current</code></td>
+</tr>
+<tr>
+<td><code>onStepHit</code></td>
+<td>every quarter beat</td>
+<td><code>step.current</code></td>
+</tr>
+<tr>
+<td><code>onUpdate</code></td>
+<td>every frame, in every screen</td>
+<td><code>engine.dt</code>, <code>engine.clock</code>, <code>game.state</code></td>
+</tr>
+<tr>
+<td><code>onNoteHit</code></td>
+<td>somebody hit a note</td>
+<td><code>hit.side</code> (player or opponent), <code>hit.lane</code>, <code>hit.type</code>, <code>hit.rating</code>, <code>hit.ms</code></td>
+</tr>
+<tr>
+<td><code>onNoteMiss</code></td>
+<td>the player missed</td>
+<td><code>miss.lane</code>, <code>miss.type</code></td>
+</tr>
+<tr>
+<td><code>onEvent</code></td>
+<td>an event the engine does not know</td>
+<td><code>event.name</code>, <code>event.value1</code> to <code>event.value5</code></td>
+</tr>
+<tr>
+<td><code>onPause</code>, <code>onResume</code></td>
+<td>the pause menu</td>
+<td></td>
+</tr>
+<tr>
+<td><code>onGameOver</code></td>
+<td>the player lost</td>
+<td></td>
+</tr>
+<tr>
+<td><code>onSongEnd</code></td>
+<td>the song is over</td>
+<td><code>play.score</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Hooks go to <strong>all</strong> sprites. Start with an <code>if song.id = ...</code> when the code belongs to one song.</p>
+<h2 id="variables-you-can-read-and-change">Variables you can read and change<a class="anchor" href="#variables-you-can-read-and-change" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>play.health</code></td>
+<td>0 to 2, starts at 1</td>
+</tr>
+<tr>
+<td><code>play.score</code>, <code>play.combo</code>, <code>play.misses</code>, <code>play.accuracy</code></td>
+<td>the numbers of this round</td>
+</tr>
+<tr>
+<td><code>song.time</code></td>
+<td>position in the song in milliseconds</td>
+</tr>
+<tr>
+<td><code>song.beat</code>, <code>song.step</code></td>
+<td>the same in beats and steps, with decimals</td>
+</tr>
+<tr>
+<td><code>song.speed</code></td>
+<td>the scroll speed right now</td>
+</tr>
+<tr>
+<td><code>cam.x</code>, <code>cam.y</code>, <code>cam.zoom</code></td>
+<td>the camera</td>
+</tr>
+<tr>
+<td><code>game.mode</code></td>
+<td><code>story</code>, <code>freeplay</code>, <code>marathon</code>, <code>endless</code>, <code>survival</code> or <code>chart</code></td>
+</tr>
+<tr>
+<td><code>screen.top</code></td>
+<td>the upper edge of the screen, 180 or 135 in <a href="widescreen.html">widescreen</a></td>
+</tr>
+<tr>
+<td><code>role.x</code>, <code>role.y</code>, <code>role.ghost</code>, <code>role.scale</code></td>
+<td>lists: item 1 is the player, 2 the opponent, 3 girlfriend</td>
+</tr>
+<tr>
+<td><code>strum.x</code>, <code>strum.y</code></td>
+<td>lists with the 8 strums, read only</td>
+</tr>
+<tr>
+<td><code>mod.values</code></td>
+<td>the numbers of all modifiers</td>
+</tr>
+<tr>
+<td><code>input.held</code>, <code>input.pressed</code></td>
+<td>lists: is lane 1 to 4 held or just pressed?</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="run-any-event">Run any event<a class="anchor" href="#run-any-event" aria-label="Link to this section">#</a></h2>
+<p>The block <strong>run event</strong> starts all <a href="events.html">events</a> from code. Leave the values you do not need empty.</p>
+<h2 id="write-text">Write text<a class="anchor" href="#write-text" aria-label="Link to this section">#</a></h2>
+<p>The block <strong>write</strong> puts text on the screen for one frame. Use it in <code>onUpdate</code>.</p>
+<p><img loading="lazy" alt="Writing text" src="img/code-script-update.png" /></p>
+<ul>
+<li>align: <code>left</code>, <code>center</code> or <code>right</code></li>
+<li>style: <code>white</code>, <code>dim</code>, or a color: <code>red</code> <code>orange</code> <code>yellow</code> <code>green</code> <code>cyan</code> <code>blue</code> <code>purple</code> <code>pink</code> <code>rose</code></li>
+<li>add <code>bold</code> for the hand-drawn menu letters and <code>wave</code> to make the letters dance: <code>bold pink</code>, <code>bold wave</code></li>
+<li>size: 100 makes capital letters 17 units high (<code>bold</code>: 26)</li>
+</ul>
+<p>Set <code>draw.fade</code> (0 to 100) before the block to make the text see-through, and back to 0 after it.</p>
+<h2 id="pictures">Show pictures<a class="anchor" href="#pictures" aria-label="Link to this section">#</a></h2>
+
+<p><strong>The easy way</strong>: the block <strong>paint</strong> shows a costume of <code>Engine//Paint</code> for one frame. Add your own pictures to that sprite. Later pictures lie on top of earlier ones. You do not have to hide or clean up anything.</p>
+<p><strong>With your own sprite</strong>: your script sprite can have costumes and move like any other sprite. To put it in the right place between the others, answer one of the layer broadcasts with <em>go to front layer</em>. They are sent from back to front:</p>
+<p><code>layer 00 backdrop</code>, <code>layer 01 stage back</code>, <code>layer 02 girlfriend</code>, <code>layer 03 stage middle</code>, <code>layer 04 opponent</code>, <code>layer 05 player</code>, <code>layer 06 stage front</code>, <code>layer 07 lane darkness</code>, <code>layer 08 health bar</code>, <code>layer 09 long notes</code>, <code>layer 10 strums</code>, <code>layer 11 notes</code>, <code>layer 12 splashes</code>, <code>layer 12 popups</code>, <code>layer 13 menu pictures</code>, <code>layer 14 icons</code>, <code>layer 14 text</code>, <code>layer 15 overlay</code>, <code>layer 16 song card</code>, <code>layer 17 song card letters</code></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>It should stick to</th>
+<th>Position</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the world</td>
+<td><em>x * cam.scale - cam.px</em> and <em>y * cam.scale - cam.py</em></td>
+<td><em>100 * cam.scale</em></td>
+</tr>
+<tr>
+<td>the screen</td>
+<td><em>x * hud.scale</em> and <em>y * hud.scale</em></td>
+<td><em>100 * hud.scale</em></td>
+</tr>
+</tbody>
+</table></div>
+<p>Hide yourself when you receive <code>state: leave</code>.</p>
+<h2 id="smooth-movement">Smooth movement<a class="anchor" href="#smooth-movement" aria-label="Link to this section">#</a></h2>
+<p>Let things glide to their goal instead of jumping there: <em>change my.x by (goal - my.x) * ease.mid</em>. The three variables <code>ease.slow</code>, <code>ease.mid</code> and <code>ease.fast</code> are made for this. They take the frame rate into account, so it looks the same at 30 and 60 frames per second.</p>
+<p><code>menu.pulse</code> is 1 on every beat and falls to 0 before the next one. Add a bit of it to a size and it bounces with the music, in menus and in songs.</p>
+<div class="admonition tip">
+<p class="admonition-title">Three rules for clean scripts</p>
+<ol>
+<li>Measure time with <code>engine.dt</code> or <code>song.time</code>, never by counting frames.</li>
+<li>Do not use <em>wait</em> in <code>onUpdate</code>. The next frame would restart the script.</li>
+<li>Name your own variables with a word in front, like <code>boss.health</code>.</li>
+</ol>
+</div>
+<div class="next"><span><a href="modcharts.html">Back: Modcharts</a></span><span><a href="menus.html">Next: Menus and screens</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

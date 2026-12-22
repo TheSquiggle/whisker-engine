@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The editors - Whisker Engine</title>
+<meta name="description" content="Press 7 in the main menu. ![The editors](img/editors.webp) Card What you do there ------ [Charts](charts.htmleditor) place notes and events [Modcharts">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html" class="here" aria-current="page">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>The editors</h1>
+<p>Press <kbd>7</kbd> in the main menu.</p>
+<p><img loading="lazy" alt="The editors" src="img/editors.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Card</th>
+<th>What you do there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="charts.html#editor">Charts</a></td>
+<td>place notes and events</td>
+</tr>
+<tr>
+<td><a href="modcharts.html#editor">Modcharts</a></td>
+<td>bend the notes and see it right away</td>
+</tr>
+<tr>
+<td><a href="characters.html#editor">Characters</a></td>
+<td>line up the poses, set size, speed and camera</td>
+</tr>
+<tr>
+<td><a href="stages.html#editor">Stages</a></td>
+<td>put pictures and characters in their places</td>
+</tr>
+<tr>
+<td><a href="weeks.html#editor">Weeks</a></td>
+<td>choose the songs and characters of a week</td>
+</tr>
+<tr>
+<td><a href="songs.html#editor">Songs</a></td>
+<td>title, BPM, characters, stage, difficulties, speed</td>
+</tr>
+</tbody>
+</table></div>
+<p>New things start in Scratch: duplicate a song, a character, a stage or a week there and change its id. After the next green flag it is in the editors.</p>
+<h2 id="saving">Saving<a class="anchor" href="#saving" aria-label="Link to this section">#</a></h2>
+<p>The editors write into the lists of the sprites. In Scratch, <strong>save the project</strong> when you are done. When somebody else plays your project on the website, their changes are gone when they leave.</p>
+<p>In a game made with the <a href="executable-maker.html">Executable Maker</a>, everything you save goes into the folder <code>mods/My Edits</code> as normal files. Give that folder a new name and it is a mod you can share. Delete it and the game is back to how it was.</p>
+<h2 id="make-the-project-smaller">Make the project smaller<a class="anchor" href="#make-the-project-smaller" aria-label="Link to this section">#</a></h2>
+<p>The editors are normal sprites in the folder <code>Editors//</code>, and nothing else needs them. Delete the ones you do not use before you share your project. All of them together are about 0.9 MB of the 5 MB that Scratch allows. When the last one is gone, <kbd>7</kbd> does nothing.</p>
+<div class="next"><span><a href="widescreen.html">Back: Widescreen</a></span><span><a href="songs.html">Next: Songs</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

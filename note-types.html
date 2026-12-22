@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note types - Whisker Engine</title>
+<meta name="description" content="Note types are in Scripts//Note Types. One block is one type. ![The note types](img/code-notetypes.png) Use a type by writing its name at the end of a">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html" class="here" aria-current="page">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Note types</h1>
+<p>Note types are in <code>Scripts//Note Types</code>. One block is one type.</p>
+<p><img loading="lazy" alt="The note types" src="img/code-notetypes.png" /></p>
+<p>Use a type by writing its name at the end of a chart line: <code>9600 5 0 hurt</code>. In the Chart Editor, press <kbd>C</kbd>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>note type</td>
+<td>the name</td>
+</tr>
+<tr>
+<td>health when hit</td>
+<td>percent of the health bar, such as 12 or -15. Empty = like a normal note</td>
+</tr>
+<tr>
+<td>when missed</td>
+<td>the same for a missed note</td>
+</tr>
+<tr>
+<td>avoid it?</td>
+<td><code>yes</code> = the player must not hit it. Letting it pass is fine, and botplay skips it</td>
+</tr>
+<tr>
+<td>animation ending</td>
+<td>added to the animation: <code>-alt</code> plays <code>singLEFT-alt</code>. <code>none</code> = no animation</td>
+</tr>
+<tr>
+<td>costumes</td>
+<td>leave it empty for normal arrows, or see below</td>
+</tr>
+<tr>
+<td>hue, brightness</td>
+<td>color effects, like the ones in Scratch</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="own-pictures">Own pictures<a class="anchor" href="#own-pictures" aria-label="Link to this section">#</a></h2>
+<p>Write a word such as <code>fire</code> into <strong>costumes</strong>. Then add costumes named <code>fire left</code>, <code>fire down</code>, <code>fire up</code> and <code>fire right</code> to the sprite <code>Gameplay//Notes</code>.</p>
+<h2 id="own-effects">Own effects<a class="anchor" href="#own-effects" aria-label="Link to this section">#</a></h2>
+<p>For anything else, answer the hook <code>onNoteHit</code> and check <code>hit.type</code>. This script steals health when the opponent hits a note:</p>
+<p><img loading="lazy" alt="A script that answers onNoteHit" src="img/code-script-hit.png" /></p>
+<div class="next"><span><a href="art.html">Back: Art and vectors</a></span><span><a href="events.html">Next: Events</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

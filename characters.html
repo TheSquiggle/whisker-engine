@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Characters - Whisker Engine</title>
+<meta name="description" content="A character is one sprite. Its costumes are the poses, and their names tell the engine what they are. !!! tip &quot;The quick way&quot; The [Character Maker](ch">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
+</head>
+<body>
+<header><button class="icon" id="menu" aria-expanded="false">Menu</button><a class="logo" href="index.html"><img src="assets/logo.svg" alt="Whisker Engine" width="221" height="126"></a><div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the wiki" autocomplete="off"><div id="hits"></div></div><button class="icon" id="theme" aria-label="Switch between light and dark">Dark</button></header>
+<div class="wrap">
+<nav aria-label="Pages"><h2>Start</h2><a href="index.html">Welcome</a><a href="getting-started.html">Getting started</a><a href="modes.html">Modes and modifiers</a><a href="widescreen.html">Widescreen</a><h2>Add things</h2><a href="editors.html">The editors</a><a href="songs.html">Songs</a><a href="charts.html">Charts</a><a href="characters.html" class="here" aria-current="page">Characters</a><a href="stages.html">Stages</a><a href="weeks.html">Weeks</a><a href="art.html">Art and vectors</a><a href="note-types.html">Note types</a><h2>Effects</h2><a href="events.html">Events</a><a href="modcharts.html">Modcharts</a><a href="scripts.html">Scripts and hooks</a><h2>Change the engine</h2><a href="menus.html">Menus and screens</a><a href="options.html">Options</a><a href="how-it-works.html">How it works</a><h2>Tools</h2><a href="chart-converter.html">Chart Converter</a><a href="song-maker.html">Song Maker</a><a href="character-maker.html">Character Maker</a><a href="executable-maker.html">Executable Maker</a><h2>Help</h2><a href="faq.html">Questions and problems</a></nav>
+<main>
+<h1>Characters</h1>
+<p>A character is one sprite. Its costumes are the poses, and their <strong>names</strong> tell the engine what they are.</p>
+<div class="admonition tip">
+<p class="admonition-title">The quick way</p>
+<p>The <a href="character-maker.html">Character Maker</a> turns a PNG and its XML into a finished character sprite.</p>
+</div>
+<h2 id="by-hand">By hand<a class="anchor" href="#by-hand" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>
+<p>Duplicate <code>Characters//dad</code> and change the setup block.</p>
+<p><img loading="lazy" alt="The setup block of a character" src="img/code-character.png" /></p>
+</li>
+<li>
+<p>Delete the old costumes, add yours and name them.</p>
+</li>
+<li>Put the centre point of every costume <strong>in the middle of the body</strong>, at the same spot in every picture. Then the poses line up.</li>
+<li>Click the green flag, open the <a href="#editor">Character Editor</a> and move the <strong>whole character</strong> until it stands on the floor line.</li>
+<li>Write the id of the character into the second setup block of a song.</li>
+</ol>
+<h2 id="costume-names">Costume names<a class="anchor" href="#costume-names" aria-label="Link to this section">#</a></h2>
+<p>The name is the animation, a space and the number of the frame: <code>singLEFT 1</code>, <code>singLEFT 2</code>, <code>singLEFT 3</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Animation</th>
+<th>When it plays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>idle</code></td>
+<td>on every beat, when nothing else plays</td>
+</tr>
+<tr>
+<td><code>danceLeft</code>, <code>danceRight</code></td>
+<td>instead of idle: the two take turns</td>
+</tr>
+<tr>
+<td><code>singLEFT</code> <code>singDOWN</code> <code>singUP</code> <code>singRIGHT</code></td>
+<td>when this side hits a note</td>
+</tr>
+<tr>
+<td><code>singLEFTmiss</code> and so on</td>
+<td>when a note is missed. Without them the character turns purple</td>
+</tr>
+<tr>
+<td><code>singLEFT-alt</code> and so on</td>
+<td>for notes of the type <code>alt</code></td>
+</tr>
+<tr>
+<td><code>singLEFT-hold</code>, <code>idle-hold</code></td>
+<td>loops after the normal animation is over, while a long note is held</td>
+</tr>
+<tr>
+<td><code>firstDeath</code> <code>deathLoop</code> <code>deathConfirm</code></td>
+<td>game over. Without them the death of <code>bf</code> is used. List your character in <code>gameover.characters</code> when it has them</td>
+</tr>
+<tr>
+<td><code>drop70</code></td>
+<td>girlfriend, when you lose a combo of 70 or more</td>
+</tr>
+<tr>
+<td><code>icon 1</code>, <code>icon 2</code></td>
+<td>the health icon: normal and losing. Freeplay shows it too</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>with the event <code>PlayAnimation player yourname</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-setup-block">The setup block<a class="anchor" href="#the-setup-block" aria-label="Link to this section">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>the name used by songs and events</td>
+</tr>
+<tr>
+<td>bar color</td>
+<td>the color of the health bar when "Health Bar Colors" is set to Character. A hex color like <code>#AF66CE</code></td>
+</tr>
+<tr>
+<td>looks to the</td>
+<td><code>left</code> or <code>right</code>: which way the drawing faces. On the other side of the stage it is mirrored</td>
+</tr>
+<tr>
+<td>sings for</td>
+<td>how many steps (quarter beats) a pose is held. 8 is normal</td>
+</tr>
+<tr>
+<td>dances every</td>
+<td>1 = every beat, 2 = every second beat</td>
+</tr>
+<tr>
+<td>stands on the speakers</td>
+<td><code>yes</code> for girlfriend: as an opponent she keeps her own spot</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="editor">The Character Editor<a class="anchor" href="#editor" aria-label="Link to this section">#</a></h2>
+
+<p>Press <kbd>7</kbd> in the main menu and open the card <strong>Characters</strong>. A see-through copy stays in the idle pose, so you can line up the other animations with it.</p>
+<p><img loading="lazy" alt="The character editor" src="img/char-editor.webp" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>Q</kbd> <kbd>E</kbd></td>
+<td>previous or next character</td>
+</tr>
+<tr>
+<td><kbd>W</kbd> <kbd>S</kbd></td>
+<td>previous or next animation</td>
+</tr>
+<tr>
+<td>arrow keys, mouse</td>
+<td>moves the chosen thing</td>
+</tr>
+<tr>
+<td><kbd>O</kbd></td>
+<td>switches between moving the animation, the whole character and the camera spot</td>
+</tr>
+<tr>
+<td><kbd>T</kbd></td>
+<td>step size: 1, 5 or 0.5</td>
+</tr>
+<tr>
+<td><kbd>N</kbd> <kbd>M</kbd></td>
+<td>slower or faster</td>
+</tr>
+<tr>
+<td><kbd>L</kbd></td>
+<td>loop on or off</td>
+</tr>
+<tr>
+<td><kbd>1</kbd> <kbd>2</kbd></td>
+<td>smaller or bigger. The feet stay on the floor</td>
+</tr>
+<tr>
+<td><kbd>3</kbd> <kbd>4</kbd></td>
+<td>zooms the view</td>
+</tr>
+<tr>
+<td><kbd>R</kbd></td>
+<td>puts the chosen thing back</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>saves</td>
+</tr>
+<tr>
+<td><kbd>X</kbd></td>
+<td>saves and leaves</td>
+</tr>
+</tbody>
+</table></div>
+<p>The result is stored in two lists of the character sprite. You can also edit them by hand:</p>
+<ul>
+<li><code>animations</code>: one line per animation, <code>name speed once/loop x y</code>. For example <code>singUP 24 once 0 0</code></li>
+<li><code>placement</code>: six numbers. x, y (how high the centre point is above the floor), size, camera x, camera y, size of the health icon</li>
+</ul>
+<p>The characters of the game have the size 0.714, because <a href="art.html#sharp">their costumes are drawn bigger</a> than they are shown.</p>
+<p>Then <strong>save the project</strong>.</p>
+<div class="next"><span><a href="charts.html">Back: Charts</a></span><span><a href="stages.html">Next: Stages</a></span></div>
+</main>
+</div>
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>
